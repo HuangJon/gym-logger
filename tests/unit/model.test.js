@@ -279,3 +279,13 @@ test('cable stack: plate by plate (3, 7, 10, 13 … 70 lb), defaults on a plate,
   const maxed = { ...top, weight: 70, sets: [{ weight: 70, reps: 15 }, { weight: 70, reps: 15 }], target: { weight: 70, reps: 15, sets: 2 } };
   assert.equal(computeTarget(crunch, maxed, { date: '2026-10-22' }).weight, 70, 'heaviest plate: stays');
 });
+
+test('program: incline 3×6–10, laterals 3 sets everywhere, high-to-low fly in B on the cable stack', async () => {
+  const { sessionExercises, restOf, stackOf } = await import('../../js/core/exercises.js');
+  for (const id of ['s1-incline', 's3-incline']) assert.deepEqual([findExercise(id).reps, findExercise(id).sets], [[6, 10], 3]);
+  for (const id of ['s1-lateral', 's2-lateral', 's3-lateral']) assert.equal(findExercise(id).sets, 3);
+  const fly = findExercise('s2-fly');
+  assert.ok(sessionExercises(2).includes(fly));
+  assert.equal(restOf(fly), 60);
+  assert.equal(stackOf(fly)?.[0], 3);
+});

@@ -45,9 +45,10 @@ test('computeTarget: hit the target → one more rep, same weight', () => {
 });
 
 test('computeTarget: every set at the top of the range → add the increment, back to the bottom', () => {
-  assert.deepEqual(computeTarget(incline1, last(50, [12, 12])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // incline +5
+  assert.deepEqual(computeTarget(incline1, last(50, [10, 10])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // incline (6–10) +5
+  assert.deepEqual(computeTarget(incline1, last(50, [12, 12])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // past the old 12 top too
   assert.deepEqual(computeTarget(deadlift, last(185, [8, 8])), { weight: 190, reps: 5, sets: 2, reason: 'bump' });
-  assert.equal(computeTarget(incline1, last(50, [12, 11])).reason, 'more');   // one set short of the top → no bump
+  assert.equal(computeTarget(incline1, last(50, [10, 9])).reason, 'more');   // one set short of the top → no bump
 });
 
 test('computeTarget: a partial repeats the same target — no increase', () => {
@@ -114,7 +115,7 @@ test('stepTarget keeps the target sensible', () => {
   const t = { weight: 50, reps: 6, sets: 2 };
   assert.deepEqual(stepTarget(incline1, t, 'weight', 1), { weight: 55, reps: 6, sets: 2 });
   assert.deepEqual(stepTarget(incline1, t, 'reps', -1), t);                          // reps stay in the range
-  assert.deepEqual(stepTarget(incline1, { ...t, reps: 12 }, 'reps', 1), { ...t, reps: 12 });
+  assert.deepEqual(stepTarget(incline1, { ...t, reps: 10 }, 'reps', 1), { ...t, reps: 10 });   // incline tops out at 10
   assert.deepEqual(stepTarget(incline1, t, 'sets', 1), { ...t, sets: 3 });
   assert.deepEqual(stepTarget(incline1, { ...t, sets: 1 }, 'sets', -1), { ...t, sets: 1 });
   assert.deepEqual(stepTarget(pulldown, { weight: null, reps: 8, sets: 2 }, 'weight', 1), { weight: 3, reps: 8, sets: 2 });   // first cable plate
