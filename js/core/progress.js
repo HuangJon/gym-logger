@@ -152,11 +152,12 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
  *   first time               → default weight × bottom of range
  *   hit target, all sets at the top of the range → add the increment, back to the bottom
  *   hit target                → same weight, one more rep (capped at the top)
+ *   fewer sets last time than now (program added a set) → same weight and reps, the extra set is the progress
  *   below the range last time → same weight, aim for the bottom of the range
  *   weighted lift done at bodyweight last time → program weight, bottom of the range
  *   missed target (partial)   → the same target again — no increase until you hit it
  *   went lighter than the target weight on every set → progress from the weight you actually used
- * @returns {{ weight: number|null, reps: number, sets: number, reason: 'first'|'bump'|'more'|'low'|'repeat'|'top'|'bodyweight' } | null}
+ * @returns {{ weight: number|null, reps: number, sets: number, reason: 'first'|'bump'|'more'|'moreSets'|'low'|'repeat'|'top'|'bodyweight' } | null}
  */
 export function progressionTarget(ex, last) {
   if (!ex?.reps) return null;
@@ -177,6 +178,8 @@ export function progressionTarget(ex, last) {
     return { weight: lastWeight, reps: clamp(lowest ?? lo, lo, hi), sets, reason: 'repeat' };   // older logs without a target
   }
   if (lowest === null) return { weight: lastWeight, reps: lo, sets, reason: 'first' };
+  // more sets than last time (the program added one) → keep the weight and reps, the extra set is the step up
+  if (last.status === STATUS.COMPLETE && last.sets?.length && last.sets.length < sets && lowest >= lo) return { weight: lastWeight, reps: Math.min(lowest, hi), sets, reason: 'moreSets' };
   if (lowest >= hi) {
     if (ex.bw || !hasValue(lastWeight)) return { weight: lastWeight, reps: hi, sets, reason: 'top' };
     const up = stackOf(ex) ? nextPlate(ex, lastWeight, 1) : round2(lastWeight + incrementOf(ex));
@@ -224,6 +227,7 @@ export function targetReason(ex, target, last, unit) {
   switch (target.reason) {
     case 'bump':   return stackOf(ex) ? `↑ next plate — you hit ${ex.reps[1]} last time` : `↑ +${incrementOf(ex)} ${unit} — you hit ${ex.reps[1]} last time`;
     case 'more':   return 'same weight, one more rep';
+    case 'moreSets': return `same weight and reps — ${target.sets} sets now (one more than last time)`;
     case 'bodyweight': return 'last time was bodyweight — starting at the program weight';
     case 'low':    return 'below range last time — aim for the bottom of the range (or go lighter)';
     case 'repeat': return 'same target — not hit last time';

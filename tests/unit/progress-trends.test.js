@@ -40,15 +40,15 @@ test('computeTarget: first time uses the default weight and the bottom of the ra
 });
 
 test('computeTarget: hit the target → one more rep, same weight', () => {
-  assert.deepEqual(computeTarget(incline1, last(50, [8, 8])), { weight: 50, reps: 9, sets: 3, reason: 'more' });
-  assert.deepEqual(computeTarget(incline1, last(50, [9, 8])), { weight: 50, reps: 9, sets: 3, reason: 'more' });   // goes by the lowest set
+  assert.deepEqual(computeTarget(incline1, last(50, [8, 8, 8])), { weight: 50, reps: 9, sets: 3, reason: 'more' });
+  assert.deepEqual(computeTarget(incline1, last(50, [9, 8, 8])), { weight: 50, reps: 9, sets: 3, reason: 'more' });   // goes by the lowest set
 });
 
 test('computeTarget: every set at the top of the range → add the increment, back to the bottom', () => {
-  assert.deepEqual(computeTarget(incline1, last(50, [10, 10])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // incline (6–10) +5
-  assert.deepEqual(computeTarget(incline1, last(50, [12, 12])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // past the old 12 top too
+  assert.deepEqual(computeTarget(incline1, last(50, [10, 10, 10])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // incline (6–10) +5
+  assert.deepEqual(computeTarget(incline1, last(50, [12, 12, 12])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // past the old 12 top too
   assert.deepEqual(computeTarget(deadlift, last(185, [8, 8])), { weight: 190, reps: 5, sets: 2, reason: 'bump' });
-  assert.equal(computeTarget(incline1, last(50, [10, 9])).reason, 'more');   // one set short of the top → no bump
+  assert.equal(computeTarget(incline1, last(50, [10, 10, 9])).reason, 'more');   // one set short of the top → no bump
 });
 
 test('computeTarget: a partial repeats the same target — no increase', () => {
@@ -84,7 +84,7 @@ test('computeTarget: older logs with one reps value count it for every set', () 
 });
 
 test('targetReason', () => {
-  assert.match(targetReason(incline1, computeTarget(incline1, last(50, [12, 12])), {}, 'lbs'), /\+5 lbs/);
+  assert.match(targetReason(incline1, computeTarget(incline1, last(50, [12, 12, 12])), {}, 'lbs'), /\+5 lbs/);
   assert.match(targetReason(incline1, { reason: 'repeat' }, {}, 'lbs'), /not hit last time/);
   assert.match(targetReason(incline1, { reason: 'low' }, {}, 'lbs'), /below range/);
   assert.match(targetReason(incline1, { reason: 'first' }, null, 'lbs'), /first time/);
@@ -251,4 +251,13 @@ test('summaryStats', () => {
   const log = [session('2026-10-20', 1, {}), session('2026-10-01', 2, {}), session('2026-09-01', 3, {})];
   assert.deepEqual(summaryStats(log, '2026-10-21'), { total: 3, perWeek: 0.5, lastDate: '2026-10-20' });
   assert.deepEqual(summaryStats([], '2026-10-21'), { total: 0, perWeek: 0, lastDate: null });
+});
+
+test('computeTarget: the program added a set → same weight and reps, the extra set is the step up', () => {
+  const lat = findExercise('s2-lateral');   // 3 sets now
+  const twoSets = { status: 'complete', date: '2026-11-15', weight: 7, unit: 'lbs', reps: 13, sets: [{ weight: 7, reps: 13 }, { weight: 7, reps: 13 }], target: { weight: 7, reps: 13, sets: 2 } };
+  assert.deepEqual(computeTarget(lat, twoSets, { date: '2026-11-17' }), { weight: 7, reps: 13, sets: 3, reason: 'moreSets' });
+  const threeSets = { ...twoSets, sets: [...twoSets.sets, { weight: 7, reps: 13 }], target: { weight: 7, reps: 13, sets: 3 } };
+  assert.equal(computeTarget(lat, threeSets, { date: '2026-11-17' }).reps, 14, 'then back to one more rep');
+  assert.match(targetReason(lat, { weight: 7, reps: 13, sets: 3, reason: 'moreSets' }, twoSets, 'lbs'), /3 sets now/);
 });

@@ -34,7 +34,7 @@ export const SESSIONS = {
   2: [
     { id: 's2-ohpress',   name: 'DB Shoulder Press',    detail: '3×6–12',         reps: [6, 12], defaultWeight: 30, sets: 3, warn: '⚠ zero soreness first' },
     { id: 's2-rows',      name: 'Bent Over Rows',       detail: '2×6–12',         reps: [6, 12], defaultWeight: 35, climb: true },
-    { id: 's2-fly',       name: 'High-to-Low Cable Fly', detail: '2×10–15 · weight per side', reps: [10, 15], defaultWeight: 20, stack: 'cable', rest: 60 },
+    { id: 's2-fly',       name: 'Single-Arm High-to-Low Cable Fly', detail: '2×10–15 per arm', reps: [10, 15], defaultWeight: 20, stack: 'cable', rest: 60 },
     { id: 's2-lateral',   name: 'Cable Lateral Raises', detail: '3×8–15',         reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
     { id: 's2-pallof',    name: 'Pallof Press',         detail: '2×5 × 5s holds', reps: [5, 5], defaultWeight: 23, stack: 'cable', tag: 'circuit' },
     { id: 's2-legraiser', name: 'Hanging Leg Raises',   detail: '2×8–12',         reps: [8, 12], bw: true, tag: 'circuit', climb: true },
