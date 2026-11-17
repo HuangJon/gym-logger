@@ -9,7 +9,7 @@ import { todayISO, isISODate, formatShort, agoText } from '../core/dates.js';
 import { hasValue, parseWeight, parseReps, convertWeight, UNITS } from '../core/numbers.js';
 import { STATUS, MODE, buildSessionRecord, formatSets, nextSession, lastDoneOf } from '../core/records.js';
 import { addSession } from '../core/log.js';
-import { liftEasedStreak, lastNote, canStepRepsDown, canStepRepsUp, lastPerformance, computeTarget, targetReason, missedStreak, MISSES_BEFORE_HINT, lighterWeight, deloadTarget, DELOAD_STYLES, stepWeight, stepReps, stepTarget, setBadge, exerciseVerdict } from '../core/progress.js';
+import { liftEasedStreak, lastNote, canStepRepsDown, canStepRepsUp, lastPerformance, progressionBase, computeTarget, targetReason, missedStreak, MISSES_BEFORE_HINT, lighterWeight, deloadTarget, DELOAD_STYLES, stepWeight, stepReps, stepTarget, setBadge, exerciseVerdict } from '../core/progress.js';
 import { deloadAdvice, deloadFrequency, maintainCount, maintainOften, deloadWeekActive, startDeloadWeek, endDeloadWeek, snoozeDeload } from '../core/deload.js';
 import { saveDraft, loadDraft, clearDraft } from '../data/draft.js';
 import { setClimbDay, climbsOn, hardClimbsRecent } from '../core/climbs.js';
@@ -40,8 +40,8 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
   let saving = false;
 
   const stateOf = id => (scratch[id] ||= { done: [] });
-  /** Last normal (non-deload) session for this lift — what progression builds on. */
-  const lastFor = (ex, date = active.date) => lastPerformance(repo.sessions, ex, date);
+  /** Last normal session for this lift (no deload or maintain days) — what progression builds on. */
+  const lastFor = (ex, date = active.date) => progressionBase(repo.sessions, ex, date);
   /** How this lift is trained today: its own choice on the card, else the session's mode. */
   const liftMode = ex => scratch[ex.id]?.mode ?? active.mode;
   const liftDeload = ex => liftMode(ex) === MODE.DELOAD;
@@ -460,13 +460,13 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     const unit = last.unit || unitOf(ex);
     const value = last.sets?.length ? formatSets(last.sets, unit)
       : [!ex.bw && hasValue(last.weight) && `${last.weight} ${unit}`, hasValue(last.reps) && `${last.reps} reps`].filter(Boolean).join(' × ');
-    const lastDeload = lastPerformance(repo.sessions, ex, active.date, { includeDeload: true });
-    const deloadSince = lastDeload?.deload && lastDeload.date >= last.date ? lastDeload : null;
+    const latest = lastPerformance(repo.sessions, ex, active.date, { includeDeload: true });   // incl. maintain days
+    const easySince = latest && (latest.deload || latest.maintain) && latest.date >= last.date && latest !== last ? latest : null;
     return `<div class="ex-row last-row">
       <span class="row-label">Last</span>
       <span class="last-val">${value}${last.status === STATUS.PARTIAL ? ' <span class="badge badge-partial">partial</span>' : ''}
         <span class="last-when">${formatShort(last.date)} · ${agoText(last.date, active.date)}</span></span>
-      ${deloadSince ? `<span class="last-note">deload since (${esc(formatShort(deloadSince.date))}) — targets build on this one</span>` : ''}
+      ${easySince ? `<span class="last-note">${easySince.deload ? 'deload' : 'maintain day'} since (${esc(formatShort(easySince.date))}) — targets build on this one</span>` : ''}
       ${memoRow(ex)}
     </div>`;
   }

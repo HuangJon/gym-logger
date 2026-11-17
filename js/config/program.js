@@ -27,9 +27,9 @@ export const PREHAB = {
 export const SESSIONS = {
   1: [
     { id: 's1-incline',  name: 'Incline DB Press',          detail: '3×6–10',               reps: [6, 10],  defaultWeight: 50, sets: 3 },
-    { id: 's1-deadlift', name: 'Deadlift',                  detail: '2×5–8',                reps: [5, 8],   defaultWeight: 185, climb: true },
+    { id: 's1-deadlift', name: 'Deadlift',                  detail: '3×5–8',                reps: [5, 8],   defaultWeight: 185, sets: 3, climb: true },
     { id: 's1-lateral',  name: 'Cable Lateral Raises',      detail: '3×8–15',               reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
-    { id: 's1-crunches', name: 'Cable Crunches',            detail: '2×10–15',              reps: [10, 15], defaultWeight: 43, stack: 'cable', tag: 'circuit' },
+    { id: 's1-crunches', name: 'Cable Crunches',            detail: '3×10–15',              reps: [10, 15], defaultWeight: 43, sets: 3, stack: 'cable', tag: 'circuit' },
   ],
   2: [
     { id: 's2-ohpress',   name: 'DB Shoulder Press',    detail: '3×6–12',         reps: [6, 12], defaultWeight: 30, sets: 3, warn: '⚠ zero soreness first' },
@@ -44,7 +44,7 @@ export const SESSIONS = {
     { id: 's3-bss',      name: 'Bulgarian Split Squats', detail: '3×5–10',                   reps: [5, 10],   defaultWeight: 15, sets: 3 },
     { id: 's3-pulldown', name: 'Single Arm Cable Pulldown', detail: '2×8–12',                reps: [8, 12],   defaultWeight: 50, stack: 'cable', climb: true },
     { id: 's3-lateral',  name: 'Cable Lateral Raises',   detail: '3×8–15',                   reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
-    { id: 's3-crunches', name: 'Cable Crunches',         detail: '2×10–15 · or ab wheel',    reps: [10, 15], defaultWeight: 43, stack: 'cable', tag: 'circuit', pickOne: 'core' },
+    { id: 's3-crunches', name: 'Cable Crunches',         detail: '3×10–15 · or ab wheel',    reps: [10, 15], defaultWeight: 43, sets: 3, stack: 'cable', tag: 'circuit', pickOne: 'core' },
     { id: 's3-abwheel',  name: 'Ab Wheel',               detail: '2×8–10 · or crunches',      reps: [8, 10],   bw: true, tag: 'circuit', pickOne: 'core' },
   ],
 };

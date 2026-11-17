@@ -274,9 +274,9 @@ test('cable stack: plate by plate (3, 7, 10, 13 … 70 lb), defaults on a plate,
   assert.equal(nextPlate(findExercise('s1-deadlift'), 185, 1), null, 'not a stack lift');
   assert.equal(snapToStack(lat, 5), 3);
   assert.equal(defaultWeightOf(crunch), 43);
-  const top = { ...done(43, 15), sets: [{ weight: 43, reps: 15 }, { weight: 43, reps: 15 }], target: { weight: 43, reps: 15, sets: 2 }, date: '2026-10-20' };
-  assert.deepEqual(computeTarget(crunch, top, { date: '2026-10-22' }), { weight: 47, reps: 10, sets: 2, reason: 'bump' });
-  const maxed = { ...top, weight: 70, sets: [{ weight: 70, reps: 15 }, { weight: 70, reps: 15 }], target: { weight: 70, reps: 15, sets: 2 } };
+  const top = { ...done(43, 15), sets: [{ weight: 43, reps: 15 }, { weight: 43, reps: 15 }, { weight: 43, reps: 15 }], target: { weight: 43, reps: 15, sets: 3 }, date: '2026-10-20' };
+  assert.deepEqual(computeTarget(crunch, top, { date: '2026-10-22' }), { weight: 47, reps: 10, sets: 3, reason: 'bump' });
+  const maxed = { ...top, weight: 70, sets: [{ weight: 70, reps: 15 }, { weight: 70, reps: 15 }, { weight: 70, reps: 15 }], target: { weight: 70, reps: 15, sets: 3 } };
   assert.equal(computeTarget(crunch, maxed, { date: '2026-10-22' }).weight, 70, 'heaviest plate: stays');
 });
 

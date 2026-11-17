@@ -47,7 +47,7 @@ test('computeTarget: hit the target → one more rep, same weight', () => {
 test('computeTarget: every set at the top of the range → add the increment, back to the bottom', () => {
   assert.deepEqual(computeTarget(incline1, last(50, [10, 10, 10])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // incline (6–10) +5
   assert.deepEqual(computeTarget(incline1, last(50, [12, 12, 12])), { weight: 55, reps: 6, sets: 3, reason: 'bump' });   // past the old 12 top too
-  assert.deepEqual(computeTarget(deadlift, last(185, [8, 8])), { weight: 190, reps: 5, sets: 2, reason: 'bump' });
+  assert.deepEqual(computeTarget(deadlift, last(185, [8, 8, 8])), { weight: 190, reps: 5, sets: 3, reason: 'bump' });
   assert.equal(computeTarget(incline1, last(50, [10, 10, 9])).reason, 'more');   // one set short of the top → no bump
 });
 
@@ -260,4 +260,19 @@ test('computeTarget: the program added a set → same weight and reps, the extra
   const threeSets = { ...twoSets, sets: [...twoSets.sets, { weight: 7, reps: 13 }], target: { weight: 7, reps: 13, sets: 3 } };
   assert.equal(computeTarget(lat, threeSets, { date: '2026-11-17' }).reps, 14, 'then back to one more rep');
   assert.match(targetReason(lat, { weight: 7, reps: 13, sets: 3, reason: 'moreSets' }, twoSets, 'lbs'), /3 sets now/);
+});
+
+test('progression skips maintain and deload days; going heavier than the target is not a miss', async () => {
+  const { progressionBase } = await import('../../js/core/progress.js');
+  const inc = findExercise('s1-incline');
+  const rec = (date, extra, entry) => ({ id: date, session: 1, date, ts: 1, ...extra, entries: { 's1-incline': entry } });
+  const e = (w, reps, status, target) => ({ status, weight: w, unit: 'lbs', reps: Math.min(...reps), sets: reps.map(r => ({ weight: w, reps: r })), target });
+  const log = [
+    rec('2026-11-10', {}, e(55, [9, 9, 7], 'partial', { weight: 50, reps: 10, sets: 3 })),   // heavier than the target
+    rec('2026-11-13', { maintain: true }, e(55, [7, 7, 7], 'complete', { weight: 55, reps: 7, sets: 3 })),
+    rec('2026-11-14', { deload: true }, e(55, [6], 'complete', { weight: 55, reps: 6, sets: 2 })),
+  ];
+  const base = progressionBase(log, inc, '2026-11-17');
+  assert.equal(base.date, '2026-11-10');
+  assert.deepEqual(computeTarget(inc, base, { date: '2026-11-17' }), { weight: 55, reps: 8, sets: 3, reason: 'more' });
 });

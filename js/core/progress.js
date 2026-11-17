@@ -9,10 +9,11 @@ import { exercisesForSession, incrementOf, setsOf, unitOf, defaultWeightOf, stac
  * Times this lift was actually done (complete or partial, with a weight or reps), newest first,
  * on or before `beforeDate`. Matched by name, so the same lift in different sessions shares
  * a history. Skipped and unrecorded entries are passed over, and so are deload sessions
- * unless `includeDeload` — a deload never moves your progression.
+ * unless `includeDeload` — a deload never moves your progression. `includeMaintain: false` also
+ * passes over maintain days (what targets build on: a maintain day holds, it doesn't move you).
  * @returns {object[]} entries plus { date, session, deload? }
  */
-export function performances(sessions, ex, beforeDate, { includeDeload = false, limit = Infinity } = {}) {
+export function performances(sessions, ex, beforeDate, { includeDeload = false, includeMaintain = true, limit = Infinity } = {}) {
   const found = [];
   if (!ex) return found;
   for (const record of [...sessions].sort(byNewest)) {
@@ -23,6 +24,7 @@ export function performances(sessions, ex, beforeDate, { includeDeload = false, 
       const e = normalizeEntry(record.entries?.[other.id]);
       const mode = entryMode(record, e), deload = mode === MODE.DELOAD;
       if (deload && !includeDeload) continue;
+      if (mode === MODE.MAINTAIN && !includeMaintain) continue;
       if (DID_IT.has(e.status) && (hasValue(e.weight) || hasValue(e.reps))) {
         found.push({ ...inUnit(e, ex), date: record.date, session: record.session, deload, ...(mode === MODE.MAINTAIN ? { maintain: true } : {}),
           ...(effectiveSessionMode(record, DELOAD.easyShare) !== MODE.NORMAL ? { easyDay: true } : {}) });
@@ -68,6 +70,8 @@ export function lastNote(sessions, ex, beforeDate) {
 
 /** The most recent performance (see `performances`), or null. */
 export const lastPerformance = (sessions, ex, beforeDate, opts = {}) => performances(sessions, ex, beforeDate, { ...opts, limit: 1 })[0] ?? null;
+/** What the next target builds on: the last normal session for this lift (no deload or maintain days). */
+export const progressionBase = (sessions, ex, beforeDate) => lastPerformance(sessions, ex, beforeDate, { includeMaintain: false });
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -157,6 +161,7 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
  *   weighted lift done at bodyweight last time → program weight, bottom of the range
  *   missed target (partial)   → the same target again — no increase until you hit it
  *   went lighter than the target weight on every set → progress from the weight you actually used
+ *   went heavier than the target weight on every set → same, at the heavier weight (not a miss)
  * @returns {{ weight: number|null, reps: number, sets: number, reason: 'first'|'bump'|'more'|'moreSets'|'low'|'repeat'|'top'|'bodyweight' } | null}
  */
 export function progressionTarget(ex, last) {
@@ -173,7 +178,10 @@ export function progressionTarget(ex, last) {
   // Went lighter than the target on purpose (e.g. finding your weight) → build on what you did, don't repeat the target.
   const wentLighter = !ex.bw && hasValue(last.target?.weight) && lastSets.length > 0
     && lastSets.every(x => hasValue(x.weight) && x.weight < last.target.weight);
-  if (last.status === STATUS.PARTIAL && !wentLighter) {
+  // Went heavier than the target on every set → judge it at the weight you used, don't repeat the lighter target.
+  const wentHeavier = !ex.bw && hasValue(last.target?.weight) && lastSets.length > 0
+    && lastSets.every(x => hasValue(x.weight) && x.weight > last.target.weight);
+  if (last.status === STATUS.PARTIAL && !wentLighter && !wentHeavier) {
     if (last.target) return { weight: ex.bw ? null : (last.target.weight ?? lastWeight), reps: clamp(last.target.reps, lo, hi), sets, reason: 'repeat' };
     return { weight: lastWeight, reps: clamp(lowest ?? lo, lo, hi), sets, reason: 'repeat' };   // older logs without a target
   }

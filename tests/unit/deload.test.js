@@ -31,14 +31,14 @@ test('lighterWeight: ~10% down to the lift step, never a huge cut on light weigh
 });
 
 test('computeTarget: deload styles — fewer sets (default) or lighter', () => {
-  const last = { ...done(185, 7), sets: [{ weight: 185, reps: 7 }, { weight: 185, reps: 7 }], date: '2026-10-01' };
+  const last = { ...done(185, 7), sets: [{ weight: 185, reps: 7 }, { weight: 185, reps: 7 }, { weight: 185, reps: 7 }], date: '2026-10-01' };
   const opts = { date: '2026-10-03', deload: true };
   // default: same weight, half the sets, bottom of the range
-  assert.deepEqual(computeTarget(deadlift, last, opts), { weight: 185, reps: 5, sets: 1, reason: 'deload', style: 'sets' });
+  assert.deepEqual(computeTarget(deadlift, last, opts), { weight: 185, reps: 5, sets: 2, reason: 'deload', style: 'sets' });   // 3 sets → 2
   assert.match(targetReason(deadlift, computeTarget(deadlift, last, opts), last, 'lbs'), /deload — same weight, half the sets, bottom of the range/);
   // lighter: ~10% lighter, same sets
   const lighter = computeTarget(deadlift, last, { ...opts, deloadStyle: 'lighter' });
-  assert.deepEqual(lighter, { weight: 165, reps: 5, sets: 2, reason: 'deload', style: 'lighter', lighter: true });
+  assert.deepEqual(lighter, { weight: 165, reps: 5, sets: 3, reason: 'deload', style: 'lighter', lighter: true });
   assert.match(targetReason(deadlift, lighter, last, 'lbs'), /deload — ~10% lighter, bottom of the range/);
   // lighter, but too light to drop a step → fewer sets instead
   const bss = findExercise('s3-bss');
@@ -56,7 +56,7 @@ test('computeTarget: deload styles — fewer sets (default) or lighter', () => {
   const oldLast = { ...done(185, 7), date: '2026-05-01' };
   assert.equal(computeTarget(deadlift, oldLast, { date: '2026-10-03' }).weight, 165);
   const afterBreak = computeTarget(deadlift, oldLast, { date: '2026-10-03', deload: true });
-  assert.deepEqual(afterBreak, { weight: 165, reps: 5, sets: 1, reason: 'deload', style: 'sets', afterBreak: true });
+  assert.deepEqual(afterBreak, { weight: 165, reps: 5, sets: 2, reason: 'deload', style: 'sets', afterBreak: true });
   assert.match(targetReason(deadlift, afterBreak, oldLast, 'lbs'), /eased weight after the break, half the sets/);
   assert.equal(computeTarget(deadlift, oldLast, { date: '2026-10-03', deload: true, deloadStyle: 'lighter' }).weight, 145);
   // 3 sets → 2 with fewer sets
@@ -66,7 +66,7 @@ test('computeTarget: deload styles — fewer sets (default) or lighter', () => {
 test('computeTarget: ease back after more than 14 days off', () => {
   const last = { ...done(185, 8), date: '2026-09-01' };
   const eased = computeTarget(deadlift, last, { date: '2026-09-20' });
-  assert.deepEqual(eased, { weight: 165, reps: 5, sets: 2, reason: 'ease', daysOff: 19, lighter: true });
+  assert.deepEqual(eased, { weight: 165, reps: 5, sets: 3, reason: 'ease', daysOff: 19, lighter: true });
   const bss = findExercise('s3-bss');   // 15 lbs, 5 lb steps: 10% lighter rounds back to 15
   const same = computeTarget(bss, { ...done(15, 8), date: '2026-09-01' }, { date: '2026-09-20' });
   assert.equal(same.weight, 15);
@@ -95,7 +95,7 @@ test('deload sessions never move progression', () => {
   assert.equal(performances(sessions, deadlift, '2026-10-10', { includeDeload: true }).length, 2);
   // the normal session after the deload picks up from 185 × 7 → 185 × 8
   const next = computeTarget(deadlift, lastPerformance(sessions, deadlift, '2026-10-10'), { date: '2026-10-10' });
-  assert.deepEqual(next, { weight: 185, reps: 8, sets: 2, reason: 'more' });
+  assert.deepEqual(next, { weight: 185, reps: 8, sets: 3, reason: 'more' });
 });
 
 /** Three sessions a week from `start` for `weeks` weeks, with optional entries. */
@@ -251,7 +251,7 @@ test('units: switching a lift to kg converts targets and history to kg', async (
     const last = lastPerformance(sessions, deadlift, '2026-10-03');
     assert.equal(last.unit, 'kg');
     assert.equal(last.weight, 85);
-    assert.deepEqual(computeTarget(deadlift, last), { weight: 85, reps: 7, sets: 2, reason: 'more' });
+    assert.deepEqual(computeTarget(deadlift, last), { weight: 85, reps: 7, sets: 3, reason: 'more' });
     const pt = liftSeries(sessions).find(s => s.name === 'Deadlift');
     assert.equal(pt.unit, 'kg');
     assert.equal(pt.points[0].weight, 85);
@@ -381,20 +381,24 @@ test('last note, shorter rest for circuits', async () => {
 test('modes: maintain targets last time, counts as done, and the next session asks for more', async () => {
   const { MODE, entryMode, sessionMode } = await import('../../js/core/records.js');
   const { setSessionMode } = await import('../../js/core/log.js');
-  const last = { ...done(185, 6), sets: [{ weight: 185, reps: 7 }, { weight: 185, reps: 6 }], date: '2026-10-01', target: { weight: 185, reps: 7, sets: 2 } };
+  const last = { ...done(185, 6), sets: [{ weight: 185, reps: 7 }, { weight: 185, reps: 6 }, { weight: 185, reps: 6 }], date: '2026-10-01', target: { weight: 185, reps: 7, sets: 3 } };
   const m = computeTarget(deadlift, last, { date: '2026-10-03', maintain: true });
-  assert.deepEqual(m, { weight: 185, reps: 6, sets: 2, reason: 'maintain' });
+  assert.deepEqual(m, { weight: 185, reps: 6, sets: 3, reason: 'maintain' });
   assert.match(targetReason(deadlift, m, last, 'lbs'), /maintain — same as last time/);
   assert.equal(computeTarget(deadlift, null, { date: '2026-10-03', maintain: true }).reason, 'first');
   assert.equal(computeTarget(deadlift, { ...last, date: '2026-08-01' }, { date: '2026-10-03', maintain: true }).reason, 'ease', 'after a long break, easing wins');
   // hitting the maintain target is complete, not a miss
-  const rec = buildSessionRecord({ sessionNum: 1, date: '2026-10-03', scratch: { 's1-deadlift': { done: [{ weight: 185, reps: 6 }, { weight: 185, reps: 6 }] } }, targetOf: () => m, mode: MODE.MAINTAIN, now: 7 });
+  const rec = buildSessionRecord({ sessionNum: 1, date: '2026-10-03', scratch: { 's1-deadlift': { done: [{ weight: 185, reps: 6 }, { weight: 185, reps: 6 }, { weight: 185, reps: 6 }] } }, targetOf: () => m, mode: MODE.MAINTAIN, now: 7 });
   assert.equal(rec.maintain, true);
   assert.equal(rec.entries['s1-deadlift'].status, 'complete');
   assert.equal(sessionMode(rec), MODE.MAINTAIN);
-  // maintain counts for progression: next normal session → one more rep
-  const next = computeTarget(deadlift, lastPerformance([rec], deadlift, '2026-10-05'), { date: '2026-10-05' });
-  assert.deepEqual(next, { weight: 185, reps: 7, sets: 2, reason: 'more' });
+  // a maintain day holds — the next normal target builds on the last normal session, not the maintain day
+  const { progressionBase } = await import('../../js/core/progress.js');
+  const normal = session('2026-10-01', 1, { 's1-deadlift': { status: 'complete', weight: 185, unit: 'lbs', reps: 7, sets: [{ weight: 185, reps: 7 }, { weight: 185, reps: 7 }, { weight: 185, reps: 7 }], target: { weight: 185, reps: 7, sets: 3 } } });
+  assert.equal(progressionBase([normal, rec], deadlift, '2026-10-05').date, '2026-10-01');
+  assert.equal(lastPerformance([normal, rec], deadlift, '2026-10-05').date, '2026-10-03', 'still shows as the latest time you did it');
+  const next = computeTarget(deadlift, progressionBase([normal, rec], deadlift, '2026-10-05'), { date: '2026-10-05' });
+  assert.deepEqual(next, { weight: 185, reps: 8, sets: 3, reason: 'more' });
   // per-lift maintain in a normal session; legacy entry.deload booleans still read
   const one = buildSessionRecord({ sessionNum: 1, date: '2026-10-03', scratch: { 's1-deadlift': { done: [{ weight: 185, reps: 6 }], mode: 'maintain' } }, targetOf: () => m, now: 8 });
   assert.equal(one.entries['s1-deadlift'].mode, 'maintain');
