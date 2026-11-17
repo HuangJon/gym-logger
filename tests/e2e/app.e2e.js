@@ -101,7 +101,7 @@ try {
   await pickWorkout(1);
   check('picker: preview shows today\'s targets', (await text('#session-preview-area')).includes('175 lbs × 7 × 3 sets'));
   await page.tap('#start-btn');
-  check('workout: Workout A has 4 exercises', await page.locator('.ex-card').count() === 4);
+  check('workout: Workout A has 5 exercises', await page.locator('.ex-card').count() === 5);
   check('target: partial last time → same target again', (await text('#card-s1-incline .target-row')).includes('47.5 lbs × 6 × 3 sets') && (await text('#card-s1-incline .target-row')).includes('not hit last time'));
   check('target: hit last time → one more rep', (await text('#card-s1-deadlift .target-row')).includes('175 lbs × 7 × 3 sets') && (await text('#card-s1-deadlift .target-row')).includes('one more rep'));
   check('target: in the (wide) range last time → one more rep', (await text('#card-s1-lateral .target-row')).includes('7.5 lbs × 12 × 3 sets') && (await text('#card-s1-lateral .target-row')).includes('one more rep'));
@@ -145,7 +145,7 @@ try {
   await page.tap('#card-s1-deadlift [data-action="reps-step"][data-dir="-1"]');
   await log('s1-deadlift'); await log('s1-deadlift');
   check('all sets logged → the lift collapses to one line', await page.locator('#card-s1-deadlift.is-collapsed').count() === 1 && (await summary('s1-deadlift')) === '177.5 lbs × 7, 6, 6' && (await text('#card-s1-deadlift .exc-icon')) === '~');
-  check('header counts finished lifts', (await text('#session-progress')) === '1 of 4 lifts done');
+  check('header counts finished lifts', (await text('#session-progress')) === '1 of 5 lifts done');
   await expand('s1-deadlift');
   check('tap to reopen: sets panel minimized', await page.locator('#setlog-s1-deadlift.is-collapsed').count() === 1);
   check('verdict: partial — below target', (await text('#setlog-s1-deadlift .setlog-verdict')).includes('below target'));
@@ -330,7 +330,7 @@ try {
   check('deload: next normal session builds on the session before the deload', (await text('#card-s1-deadlift .target-row')).includes('177.5 lbs × 7 × 3 sets') && (await text('#card-s1-deadlift .last-row')).includes('deload since'));
   // deload mid-session, or just one lift
   await page.tap('#session-header [data-mode="deload"]');
-  check('mid-session deload: targets switch to deload', (await text('#card-s1-deadlift .target-row')).includes('half the sets') && (await text('#card-s1-incline .target-row')).includes('half the sets') && await page.locator('.ex-card.is-deload').count() === 4);
+  check('mid-session deload: targets switch to deload', (await text('#card-s1-deadlift .target-row')).includes('half the sets') && (await text('#card-s1-incline .target-row')).includes('half the sets') && await page.locator('.ex-card.is-deload').count() === 5);
   await page.tap('#card-s1-incline [data-action="lift-mode"][data-mode="deload"]');
   check('deload session: keep one lift normal', !(await text('#card-s1-incline .target-row')).includes('half the sets') && (await page.getAttribute('#card-s1-incline [data-mode="deload"]', 'aria-pressed')) === 'false');
   await page.tap('#session-header [data-mode="normal"]');
@@ -340,9 +340,9 @@ try {
   await page.tap('#card-s1-deadlift [data-action="lift-mode"][data-mode="deload"]');
   // maintain: whole session, or one lift
   await page.tap('#session-header [data-mode="maintain"]');
-  check('maintain: target = last time (deadlift 177.5 × 6 × 3 sets)', (await text('#card-s1-deadlift .target-row')).includes('177.5 lbs × 6 × 3 sets') && (await text('#card-s1-deadlift .target-row')).includes('maintain — same as last time') && await page.locator('.ex-card.is-maintain').count() === 4);
+  check('maintain: target = last time (deadlift 177.5 × 6 × 3 sets)', (await text('#card-s1-deadlift .target-row')).includes('177.5 lbs × 6 × 3 sets') && (await text('#card-s1-deadlift .target-row')).includes('maintain — same as last time') && await page.locator('.ex-card.is-maintain').count() === 5);
   await page.tap('#card-s1-deadlift [data-action="lift-mode"][data-mode="deload"]');
-  check('maintain session: deload one lift instead', await page.locator('.ex-card.is-maintain').count() === 3 && (await text('#card-s1-deadlift .target-row')).includes('half the sets'));
+  check('maintain session: deload one lift instead', await page.locator('.ex-card.is-maintain').count() === 4 && (await text('#card-s1-deadlift .target-row')).includes('half the sets'));
   await page.tap('#session-header [data-mode="normal"]');
   await page.tap('#card-s1-incline [data-action="lift-mode"][data-mode="maintain"]');
   check('maintain just one lift', await page.locator('.ex-card.is-maintain').count() === 1 && (await page.getAttribute('#card-s1-incline [data-mode="maintain"]', 'aria-pressed')) === 'true');
@@ -382,7 +382,7 @@ try {
   const oct20 = page.locator('.history-entry', { has: page.locator('.history-title', { hasText: 'May 4, 2026' }) }).filter({ hasText: 'Workout A' });
   if (!(await oct20.locator('.history-body').isVisible())) await oct20.locator('.history-hdr').tap();
   check('history: note shown as text, not HTML', (await oct20.innerText()).includes('<b>shoulder</b> & "tired"'));
-  check('history: header date · session · done count', (await oct20.locator('.history-hdr').innerText()).replace(/\s+/g, ' ').includes('Workout A · 2/4 done'));
+  check('history: header date · session · done count', (await oct20.locator('.history-hdr').innerText()).replace(/\s+/g, ' ').includes('Workout A · 2/5 done'));
   check('history: actual next to target', (await oct20.locator('.history-row[data-ex="s1-deadlift"]').innerText()).replace(/\s+/g, ' ').includes('177.5 lbs × 7, 6, 7') && (await oct20.locator('.history-row[data-ex="s1-deadlift"]').innerText()).includes('target 175 lbs × 7 × 3 sets'));
   await oct20.locator('.history-row[data-ex="s1-crunches"]').tap();
   await page.tap('#hedit-panel .status-btn[data-status="complete"]');
@@ -390,7 +390,7 @@ try {
   await page.tap('#hedit-panel [data-action="edit-save"]'); await wait(150);
   let e = (await mySession())[0].entries['s1-crunches'];
   check('history edit: each set saved with the exercise unit', e.status === 'complete' && JSON.stringify(e.sets) === '[{"weight":42.5,"reps":11},{"weight":42.5,"reps":11}]' && e.unit === 'lbs', JSON.stringify(e));
-  check('history edit: header count updates', (await oct20.locator('.history-hdr').innerText()).includes('3/4 done'));
+  check('history edit: header count updates', (await oct20.locator('.history-hdr').innerText()).includes('3/5 done'));
 
   const apr22 = page.locator('.history-entry', { has: page.locator('.history-title', { hasText: 'Apr 22, 2026' }) });
   await apr22.locator('.history-hdr').tap();

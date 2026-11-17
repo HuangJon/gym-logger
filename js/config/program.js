@@ -28,6 +28,7 @@ export const SESSIONS = {
   1: [
     { id: 's1-incline',  name: 'Incline DB Press',          detail: '3×6–10',               reps: [6, 10],  defaultWeight: 50, sets: 3 },
     { id: 's1-deadlift', name: 'Deadlift',                  detail: '3×5–8',                reps: [5, 8],   defaultWeight: 185, sets: 3, climb: true },
+    { id: 's1-nordic',   name: 'Nordic Curls',              detail: '2×3–6 · heels under the loaded deadlift bar · lower slowly', reps: [3, 6], bw: true },
     { id: 's1-lateral',  name: 'Cable Lateral Raises',      detail: '3×8–15',               reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
     { id: 's1-crunches', name: 'Cable Crunches',            detail: '3×10–15',              reps: [10, 15], defaultWeight: 43, sets: 3, stack: 'cable', tag: 'circuit' },
   ],
@@ -41,7 +42,7 @@ export const SESSIONS = {
   ],
   3: [
     { id: 's3-incline',  name: 'Incline DB Press',       detail: '3×6–10',                   reps: [6, 10],  defaultWeight: 50, sets: 3 },
-    { id: 's3-bss',      name: 'Bulgarian Split Squats', detail: '3×5–10',                   reps: [5, 10],   defaultWeight: 15, sets: 3 },
+    { id: 's3-bss',      name: 'Bulgarian Split Squats', detail: '2×6–10 per leg',           reps: [6, 10],   defaultWeight: 15 },
     { id: 's3-pulldown', name: 'Single Arm Cable Pulldown', detail: '2×8–12',                reps: [8, 12],   defaultWeight: 50, stack: 'cable', climb: true },
     { id: 's3-lateral',  name: 'Cable Lateral Raises',   detail: '3×8–15',                   reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
     { id: 's3-crunches', name: 'Cable Crunches',         detail: '3×10–15 · or ab wheel',    reps: [10, 15], defaultWeight: 43, sets: 3, stack: 'cable', tag: 'circuit', pickOne: 'core' },
@@ -82,7 +83,7 @@ export const DEFAULT_SETS = 2;
 export const SESSION_LABELS = { 1: 'Workout A', 2: 'Workout B', 3: 'Workout C' };
 export const SESSION_LETTERS = { 1: 'A', 2: 'B', 3: 'C' };
 /** One line under each workout's button so you can tell them apart. */
-export const SESSION_FOCUS = { 1: 'Incline · Deadlift', 2: 'Shoulder press · Rows · Fly', 3: 'Incline · Split squats · Pulldown' };
+export const SESSION_FOCUS = { 1: 'Incline · Deadlift · Nordics', 2: 'Shoulder press · Rows · Fly', 3: 'Incline · Split squats · Pulldown' };
 export const SESSION_COLORS = { 1: 'var(--s1)', 2: 'var(--s2)', 3: 'var(--s3)' };
 
 /** A "Last time" older than this many days gets an "ease back in" note. */

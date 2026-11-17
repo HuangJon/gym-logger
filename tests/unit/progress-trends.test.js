@@ -72,7 +72,7 @@ test('computeTarget: always inside the rep range', () => {
   assert.deepEqual(computeTarget(incline1, last(50, [4, 4])), { weight: 50, reps: 6, sets: 3, reason: 'low' });
   assert.equal(computeTarget(abwheel, { status: 'complete', reps: 10 }).reps, 10);   // bodyweight at the top stays at the top
   assert.equal(computeTarget(abwheel, { status: 'complete', reps: 10 }).reason, 'top');
-  assert.deepEqual(computeTarget(bss, { status: 'partial', reps: 10, sets: [{ reps: 10 }, { reps: 10 }] }), { weight: 15, reps: 5, sets: 3, reason: 'bodyweight' });   // last time bodyweight → program weight
+  assert.deepEqual(computeTarget(bss, { status: 'partial', reps: 10, sets: [{ reps: 10 }, { reps: 10 }] }), { weight: 15, reps: 6, sets: 2, reason: 'bodyweight' });   // last time bodyweight → program weight
   for (const ex of [incline1, deadlift, abwheel, bss]) for (const r of [0, 1, 5, 9, 20]) {
     const t = computeTarget(ex, { status: 'complete', weight: 50, reps: r });
     assert.ok(t.reps >= ex.reps[0] && t.reps <= ex.reps[1], `${ex.id} ${r} → ${t.reps}`);

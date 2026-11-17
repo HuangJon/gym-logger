@@ -235,7 +235,7 @@ test('pick-one slots: crunches or ab wheel count as one in Workout C', async () 
   assert.deepEqual(slotCounts(both), { done: 1, total: 5 });
   // an old Workout A that logged pulldown still shows it
   const oldA = session('2026-10-01', 1, { 's1-pulldown': done(25, 8, 'kg') });
-  assert.deepEqual(slotCounts(oldA), { done: 1, total: 5 });
+  assert.deepEqual(slotCounts(oldA), { done: 1, total: 6 });   // A's 5 lifts now + the old pulldown
 });
 
 test('beyond target: extra sets and reps above target (only when the target is hit)', async () => {
