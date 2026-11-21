@@ -551,13 +551,13 @@ try {
   await tab('workout');
   await pickWorkout(3); await page.tap('#start-btn');
   check('Workout C: 6 lifts, crunches or ab wheel counts once', await page.locator('.ex-card').count() === 6 && (await text('#session-progress')) === '0 of 5 lifts done');
-  check('target: first time starts at the estimated weight (a cable plate)', (await text('#card-s3-pulldown .target-row')).includes('50 lbs × 8 × 2 sets'));
-  await page.tap('#wv-s3-pulldown'); await page.fill('#inp-s3-pulldown', '53');
-  await log('s3-pulldown');
-  check('phone: type weight then tap Log → logged with that weight', (await summary('s3-pulldown')) === '53 lbs × 8');
-  await log('s3-pulldown');
-  await expand('s3-pulldown'); await page.tap('#card-s3-pulldown [data-action="set-add"]'); await log('s3-pulldown');
-  check('extra set past the target → "+1 set" on the card', (await text('#card-s3-pulldown .extra-tag')) === '+1 set' && (await summary('s3-pulldown')) === '53 lbs × 8, 8, 8');
+  check('Workout C: Pallof press moved here (from B), pulldown moved to B', await page.locator('#card-s3-pallof').count() === 1 && await page.locator('#card-s3-pulldown').count() === 0);
+  await page.tap('#wv-s3-pallof'); await page.fill('#inp-s3-pallof', '30');
+  await log('s3-pallof');
+  check('phone: type weight then tap Log → logged with that weight', (await summary('s3-pallof')) === '30 lbs × 5');
+  await log('s3-pallof');
+  await expand('s3-pallof'); await page.tap('#card-s3-pallof [data-action="set-add"]'); await log('s3-pallof');
+  check('extra set past the target → "+1 set" on the card', (await text('#card-s3-pallof .extra-tag')) === '+1 set' && (await summary('s3-pallof')) === '30 lbs × 5, 5, 5');
   // plan an extra set before finishing: the lift stays open for it
   await log('s3-incline');
   await page.tap('#card-s3-incline [data-action="set-add"]');

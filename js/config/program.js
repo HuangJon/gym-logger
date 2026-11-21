@@ -35,24 +35,26 @@ export const SESSIONS = {
   2: [
     { id: 's2-ohpress',   name: 'DB Shoulder Press',    detail: '3×6–12',         reps: [6, 12], defaultWeight: 30, sets: 3, warn: '⚠ zero soreness first' },
     { id: 's2-rows',      name: 'Bent Over Rows',       detail: '2×6–12',         reps: [6, 12], defaultWeight: 35, climb: true },
+    { id: 's2-pulldown',  name: 'Single Arm Cable Pulldown', detail: '2×8–12',    reps: [8, 12], defaultWeight: 50, stack: 'cable', climb: true },
     { id: 's2-fly',       name: 'Single-Arm High-to-Low Cable Fly', detail: '2×10–15 per arm', reps: [10, 15], defaultWeight: 20, stack: 'cable', rest: 60 },
     { id: 's2-lateral',   name: 'Cable Lateral Raises', detail: '3×8–15',         reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
-    { id: 's2-pallof',    name: 'Pallof Press',         detail: '2×5 × 5s holds', reps: [5, 5], defaultWeight: 23, stack: 'cable', tag: 'circuit' },
     { id: 's2-legraiser', name: 'Hanging Leg Raises',   detail: '2×8–12',         reps: [8, 12], bw: true, tag: 'circuit', climb: true },
   ],
   3: [
     { id: 's3-incline',  name: 'Incline DB Press',       detail: '3×6–10',                   reps: [6, 10],  defaultWeight: 50, sets: 3 },
-    { id: 's3-pulldown', name: 'Single Arm Cable Pulldown', detail: '2×8–12',                reps: [8, 12],   defaultWeight: 50, stack: 'cable', climb: true },
     { id: 's3-lateral',  name: 'Cable Lateral Raises',   detail: '3×8–15',                   reps: [8, 15],  defaultWeight: 7, sets: 3, stack: 'cable', tag: 'circuit' },
     { id: 's3-crunches', name: 'Cable Crunches',         detail: '3×10–15 · or ab wheel',    reps: [10, 15], defaultWeight: 43, sets: 3, stack: 'cable', tag: 'circuit', pickOne: 'core' },
     { id: 's3-abwheel',  name: 'Ab Wheel',               detail: '2×8–10 · or crunches',      reps: [8, 10],   bw: true, tag: 'circuit', pickOne: 'core' },
+    { id: 's3-pallof',   name: 'Pallof Press',           detail: '2×5 × 5s holds',           reps: [5, 5], defaultWeight: 23, stack: 'cable', tag: 'circuit' },
     { id: 's3-bss',      name: 'Bulgarian Split Squats', detail: '2×6–10 per leg · in the circuit with abs', reps: [6, 10], defaultWeight: 15, tag: 'circuit' },
   ],
 };
 
 /** Exercises from earlier programs: not in today's workout, but their logs still show in History and Trends. */
 export const RETIRED = [
-  { id: 's1-pulldown', name: 'Single Arm Cable Pulldown', detail: 'moved to Workout C', reps: [8, 12], stack: 'cable', climb: true },
+  { id: 's1-pulldown', name: 'Single Arm Cable Pulldown', detail: 'moved to Workout B', reps: [8, 12], stack: 'cable', climb: true },
+  { id: 's3-pulldown', name: 'Single Arm Cable Pulldown', detail: 'moved to Workout B', reps: [8, 12], stack: 'cable', climb: true },
+  { id: 's2-pallof',   name: 'Pallof Press', detail: 'moved to Workout C', reps: [5, 5], stack: 'cable' },
   { id: 's2-dips',    name: 'Dips',                detail: 'old program · 3×6–12', reps: [6, 12], bw: true },
   { id: 's2-oldrows', name: 'Bent Over Rows', detail: 'old program · 3×6–12', reps: [6, 12] },   // same lift as today's rows: shares last time + Trends
 ];
@@ -83,7 +85,7 @@ export const DEFAULT_SETS = 2;
 export const SESSION_LABELS = { 1: 'Workout A', 2: 'Workout B', 3: 'Workout C' };
 export const SESSION_LETTERS = { 1: 'A', 2: 'B', 3: 'C' };
 /** One line under each workout's button so you can tell them apart. */
-export const SESSION_FOCUS = { 1: 'Incline · Deadlift · Nordics', 2: 'Shoulder press · Rows · Fly', 3: 'Incline · Pulldown · Split squats' };
+export const SESSION_FOCUS = { 1: 'Incline · Deadlift · Nordics', 2: 'Shoulder press · Rows · Pulldown · Fly', 3: 'Incline · Abs · Split squats' };
 export const SESSION_COLORS = { 1: 'var(--s1)', 2: 'var(--s2)', 3: 'var(--s3)' };
 
 /** A "Last time" older than this many days gets an "ease back in" note. */

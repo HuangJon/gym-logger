@@ -35,7 +35,7 @@ test('sessionExercises / unitOf / incrementOf / repRangeText', () => {
   assert.equal(unitOf(findExercise('s2-pallof')), 'lbs');
   assert.equal(unitOf(findExercise('s1-incline')), 'lbs');
   assert.equal(incrementOf(findExercise('s1-deadlift')), 5);
-  assert.equal(incrementOf(findExercise('s3-pulldown')), 2.5);   // default
+  assert.equal(incrementOf(findExercise('s2-pulldown')), 2.5);   // default
   assert.equal(repRangeText([6, 12]), '6–12');
   assert.equal(repRangeText([5, 5]), '5');
 });
@@ -111,9 +111,9 @@ test('buildSessionRecord: only logged sets count; complete/partial from the targ
   assert.deepEqual(rec.entries['s1-lateral'], { status: 'skip', note: '', target: { reps: 12, sets: 2, weight: 7.5 } });
   assert.deepEqual(rec.entries['s1-crunches'], { status: 'unrecorded', note: 'cable busy' });
   // a first-time lift with no weight target; unit from the program (pulldown is on the cable stack, in lbs; Workout C now)
-  const c = buildSessionRecord({ sessionNum: 3, date: '2026-10-21', now: 124, targetOf: ex => (ex.id === 's3-pulldown' ? pulldownTarget : null),
-    scratch: { 's3-pulldown': { done: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }] } } });
-  assert.deepEqual(c.entries['s3-pulldown'], { status: 'complete', note: '', sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }], weight: 45, unit: 'lbs', reps: 8, target: { reps: 8, sets: 2 } });
+  const c = buildSessionRecord({ sessionNum: 2, date: '2026-10-21', now: 124, targetOf: ex => (ex.id === 's2-pulldown' ? pulldownTarget : null),
+    scratch: { 's2-pulldown': { done: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }] } } });
+  assert.deepEqual(c.entries['s2-pulldown'], { status: 'complete', note: '', sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }], weight: 45, unit: 'lbs', reps: 8, target: { reps: 8, sets: 2 } });
   assert.equal('s1-pulldown' in rec.entries, false, 'pulldown is no longer in Workout A');
 });
 
