@@ -112,7 +112,7 @@ test('progress: est. strength trend, start → now, sparkline, recent PRs, atten
   assert.equal(lifts[0].status, 'stalled');
 });
 
-test('pick one: how often crunches vs ab wheel vs both', () => {
+test('pick one tally: none while the program has no pick-one group', () => {
   const log = [
     session('2026-10-01', 3, { 's3-crunches': done(45, 12) }),
     session('2026-10-05', 3, { 's3-abwheel': done(null, 8) }),
@@ -120,7 +120,7 @@ test('pick one: how often crunches vs ab wheel vs both', () => {
     session('2026-10-12', 3, { 's3-incline': done(50, 8) }),          // no abs: left out
     session('2026-10-13', 1, { 's1-crunches': done(45, 12) }),        // Workout A: left out
   ];
-  assert.deepEqual(pickOneUsage(log, 'core'), { names: ['Cable Crunches', 'Ab Wheel'], counts: { 'Cable Crunches': 1, 'Ab Wheel': 1 }, both: 1, total: 3, session: 3 });
+  assert.equal(pickOneUsage(log, 'core'), null, 'no pick-one group in the program now (both are done in C)');
   assert.equal(pickOneUsage([], 'core'), null);
 });
 

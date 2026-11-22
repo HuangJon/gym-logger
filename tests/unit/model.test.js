@@ -223,19 +223,18 @@ test('rotation: the next workout after the most recent session; when each was la
   assert.equal(lastDoneOf([], 2), null);
 });
 
-test('pick-one slots: crunches or ab wheel count as one in Workout C', async () => {
+test('slots: a pick-one group counts once (no group in the program now: crunches and ab wheel are both in C)', async () => {
   const { slotCounts } = await import('../../js/core/records.js');
   const { exerciseSlots, sessionExercises, pickOneOthers, findExercise } = await import('../../js/core/exercises.js');
-  assert.equal(exerciseSlots(sessionExercises(3)).length, 5, '6 exercises, 5 slots');
-  assert.deepEqual(pickOneOthers(findExercise('s3-crunches')).map(e => e.id), ['s3-abwheel']);
-  assert.deepEqual(pickOneOthers(findExercise('s1-crunches')), []);
-  const only = session('2026-10-21', 3, { 's3-incline': done(50, 8), 's3-crunches': done(45, 10) });
-  assert.deepEqual(slotCounts(only), { done: 2, total: 5 });
+  const fake = [{ id: 'a' }, { id: 'b', pickOne: 'g' }, { id: 'c', pickOne: 'g' }, { id: 'd' }];
+  assert.deepEqual(exerciseSlots(fake).map(slot => slot.map(e => e.id)), [['a'], ['b', 'c'], ['d']]);
+  assert.equal(exerciseSlots(sessionExercises(3)).length, 5, 'Workout C: 5 lifts, 5 slots');
+  assert.deepEqual(pickOneOthers(findExercise('s3-crunches')), []);
   const both = session('2026-10-21', 3, { 's3-crunches': done(45, 10), 's3-abwheel': done(null, 8) });
-  assert.deepEqual(slotCounts(both), { done: 1, total: 5 });
+  assert.deepEqual(slotCounts(both), { done: 2, total: 5 });
   // an old Workout A that logged pulldown still shows it
   const oldA = session('2026-10-01', 1, { 's1-pulldown': done(25, 8, 'kg') });
-  assert.deepEqual(slotCounts(oldA), { done: 1, total: 6 });   // A's 5 lifts now + the old pulldown
+  assert.deepEqual(slotCounts(oldA), { done: 1, total: 7 });   // A's 6 lifts now + the old pulldown
 });
 
 test('beyond target: extra sets and reps above target (only when the target is hit)', async () => {
