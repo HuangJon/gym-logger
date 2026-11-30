@@ -305,3 +305,9 @@ test('swaps: the lineup puts your swap in the main lift\'s place; logged session
   assert.deepEqual(exercisesForSession(rec).map(e => e.id).slice(0, 2), ['s1-bench', 's1-deadlift']);
   assert.equal(slotCounts(rec).total, 6, 'still 6 lifts in Workout A');
 });
+
+test('swaps: cable laterals ⇄ DB laterals in every workout', async () => {
+  const { choicesFor, restOf } = await import('../../js/core/exercises.js');
+  for (const n of [1, 2, 3]) assert.deepEqual(choicesFor(findExercise(`s${n}-lateral`)).map(e => e.name), ['Cable Lateral Raises', 'DB Lateral Raises']);
+  assert.equal(restOf(findExercise('s2-dblateral')), 45, 'still in the circuit');
+});

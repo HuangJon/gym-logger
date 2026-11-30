@@ -60,6 +60,9 @@ export const ALTERNATES = [
   { id: 's1-bench',     altOf: 's1-incline', name: 'Flat Barbell Bench',      detail: '3×6–10 · elbows tucked',     reps: [6, 10], defaultWeight: 135, sets: 3 },
   { id: 's3-bench',     altOf: 's3-incline', name: 'Flat Barbell Bench',      detail: '3×6–10 · elbows tucked',     reps: [6, 10], defaultWeight: 135, sets: 3 },
   { id: 's2-standpress', altOf: 's2-ohpress', name: 'Standing DB Shoulder Press', detail: '3×6–12',                 reps: [6, 12], defaultWeight: 30, sets: 3, warn: '⚠ zero soreness first' },
+  { id: 's1-dblateral', altOf: 's1-lateral', name: 'DB Lateral Raises',       detail: '3×8–15 · per hand', reps: [8, 15], defaultWeight: 10, sets: 3, tag: 'circuit' },
+  { id: 's2-dblateral', altOf: 's2-lateral', name: 'DB Lateral Raises',       detail: '3×8–15 · per hand', reps: [8, 15], defaultWeight: 10, sets: 3, tag: 'circuit' },
+  { id: 's3-dblateral', altOf: 's3-lateral', name: 'DB Lateral Raises',       detail: '3×8–15 · per hand', reps: [8, 15], defaultWeight: 10, sets: 3, tag: 'circuit' },
   { id: 's1-cablecurl', altOf: 's1-nordic',  name: 'Standing Cable Leg Curl', detail: '2×8–12 per leg · ankle strap', reps: [8, 12], defaultWeight: 13, stack: 'cable' },
 ];
 
