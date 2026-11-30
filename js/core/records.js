@@ -15,7 +15,7 @@
  * isn't thrown away if it's ever read by this one.
  */
 import { hasValue } from './numbers.js';
-import { sessionExercises, unitOf, exercisesForSession, exerciseSlots } from './exercises.js';
+import { sessionLineup, unitOf, exercisesForSession, exerciseSlots } from './exercises.js';
 
 /** How a session (or one lift) was trained: pushing for progress, holding steady, or recovering. */
 export const MODE = Object.freeze({ NORMAL: 'normal', MAINTAIN: 'maintain', DELOAD: 'deload' });
@@ -127,10 +127,10 @@ export function beyondText(b) {
  * Skip drops any sets. `mode` is the session's mode (MODE); a lift can differ with scratch[id].mode
  * (deload or maintain just that lift, or keep one lift normal). Deloaded lifts don't move progression.
  */
-export function buildSessionRecord({ sessionNum, date, scratch, targetOf, mode, deload = false, now = Date.now() }) {
+export function buildSessionRecord({ sessionNum, date, scratch, targetOf, mode, deload = false, swaps = {}, now = Date.now() }) {
   const sessionMode = isMode(mode) ? mode : (deload ? MODE.DELOAD : MODE.NORMAL);
   const entries = {};
-  for (const ex of sessionExercises(sessionNum)) {
+  for (const ex of sessionLineup(sessionNum, swaps)) {   // swaps: lifts you did instead (see ALTERNATES)
     const sc = scratch[ex.id] || {}, target = targetOf(ex);
     const sets = (sc.done || []).map(s => (ex.bw || !hasValue(s.weight) ? { reps: s.reps } : { weight: s.weight, reps: s.reps }));
     const entry = { status: STATUS.UNRECORDED, note: (sc.note || '').trim() };

@@ -197,3 +197,14 @@ test('index.html links every stylesheet', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   for (const css of readdirSync(join(ROOT, 'css'))) assert.ok(html.includes(`css/${css}`), css);
 });
+
+test('draft: a swap survives a reload, but only a real swap for that lift', async () => {
+  const { saveDraft, loadDraft } = await import('../../js/data/draft.js');
+  const storage = createMemoryStorage();
+  saveDraft(storage, { active: { sessionNum: 1, date: '2026-11-29', mode: 'normal' }, scratch: {
+    's1-incline': { done: [], swap: 's1-bench' }, 's1-deadlift': { done: [], swap: 's1-bench' }, 's1-bench': { done: [{ weight: 135, reps: 6 }] } } });
+  const back = loadDraft(storage);
+  assert.equal(back.scratch['s1-incline'].swap, 's1-bench');
+  assert.equal(back.scratch['s1-deadlift'].swap, undefined, 'not a swap for deadlift');
+  assert.deepEqual(back.scratch['s1-bench'].done, [{ weight: 135, reps: 6 }]);
+});

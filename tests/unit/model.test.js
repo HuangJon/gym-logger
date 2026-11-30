@@ -288,3 +288,20 @@ test('program: incline 3×6–10, laterals 3 sets everywhere, high-to-low fly in
   assert.equal(restOf(fly), 60);
   assert.equal(stackOf(fly)?.[0], 3);
 });
+
+test('swaps: the lineup puts your swap in the main lift\'s place; logged sessions show the swap there', async () => {
+  const { sessionLineup, choicesFor, primaryOf, alternativesOf } = await import('../../js/core/exercises.js');
+  const { buildSessionRecord, slotCounts } = await import('../../js/core/records.js');
+  assert.deepEqual(choicesFor(findExercise('s1-incline')).map(e => e.name), ['Incline DB Press', 'Flat Barbell Bench']);
+  assert.equal(primaryOf(findExercise('s1-bench')).id, 's1-incline');
+  assert.deepEqual(alternativesOf(findExercise('s1-deadlift')), []);
+  const ids = sessionLineup(1, { 's1-incline': 's1-bench' }).map(e => e.id);
+  assert.deepEqual(ids.slice(0, 3), ['s1-bench', 's1-deadlift', 's1-nordic']);
+  assert.equal(sessionLineup(1, { 's1-incline': 's2-standpress' })[0].id, 's1-incline', 'a swap only fits its own lift');
+  const rec = buildSessionRecord({ sessionNum: 1, date: '2026-11-29', now: 1, targetOf: () => ({ weight: 135, reps: 6, sets: 3 }),
+    scratch: { 's1-incline': { done: [], swap: 's1-bench' }, 's1-bench': { done: [{ weight: 135, reps: 6 }, { weight: 135, reps: 6 }, { weight: 135, reps: 6 }] } }, swaps: { 's1-incline': 's1-bench' } });
+  assert.equal(rec.entries['s1-bench'].status, 'complete');
+  assert.equal(rec.entries['s1-incline'], undefined, 'the main lift isn\'t also saved');
+  assert.deepEqual(exercisesForSession(rec).map(e => e.id).slice(0, 2), ['s1-bench', 's1-deadlift']);
+  assert.equal(slotCounts(rec).total, 6, 'still 6 lifts in Workout A');
+});

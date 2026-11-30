@@ -577,6 +577,23 @@ try {
   await page.tap('#complete-btn'); await wait(900);
   check('complete: retry succeeds', (await savedLog()).sessions.length === n1 + 1);
 
+  // ── swap a lift for its alternative ─────────────────────
+  await tab('workout'); await pickWorkout(1); await page.tap('#start-btn');
+  check('swap: preview/card offers ⇄ Flat Barbell Bench on incline', (await text('#card-s1-incline .tag-swap')).includes('Flat Barbell Bench'));
+  await page.tap('#card-s1-incline .tag-swap');
+  check('swap: bench takes incline\'s place, own target', await page.locator('#card-s1-incline').count() === 0 && (await text('#card-s1-bench .target-row')).includes('135 lbs × 6 × 3 sets') && (await page.locator('.ex-card').first().getAttribute('id')) === 'card-s1-bench');
+  await log('s1-bench');
+  await page.tap('#card-s1-bench .tag-swap');
+  check('swap: blocked once sets are logged', await page.locator('#card-s1-bench').count() === 1 && (await text('#status')).includes('remove them first'));
+  await page.reload(); await wait(500);
+  check('swap: survives a reload with its sets', await page.locator('#card-s1-bench').count() === 1 && (await summary('s1-bench')) === '135 lbs × 6');
+  await page.tap('#card-s1-bench [data-action="remove-set"]').catch(() => {});
+  await page.tap('#card-s1-bench .set-tab[data-i="0"]').catch(() => {});
+  await page.tap('#card-s1-bench [data-action="remove-set"]').catch(() => {});
+  await page.tap('#card-s1-bench .tag-swap');
+  check('swap: back to incline once nothing is logged', await page.locator('#card-s1-incline').count() === 1 && await page.locator('#card-s1-bench').count() === 0);
+  await page.tap('#discard-btn'); await wait(150); if (await page.locator('#discard-btn').isVisible()) { await page.tap('#discard-btn'); await wait(200); }
+
   // ── offline ─────────────────────────────────────────────
   await ctx.setOffline(true);
   await page.reload(); await wait(600);

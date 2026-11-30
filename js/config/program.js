@@ -51,6 +51,18 @@ export const SESSIONS = {
 };
 
 /** Exercises from earlier programs: not in today's workout, but their logs still show in History and Trends. */
+/**
+ * Swaps for when equipment is taken or you want variety: tap ⇄ on the card to do the alternative
+ * instead, for that workout. Each alternative is its own lift with its own history and targets, so
+ * switching never changes the main lift's progression. `altOf` names the lift it stands in for.
+ */
+export const ALTERNATES = [
+  { id: 's1-bench',     altOf: 's1-incline', name: 'Flat Barbell Bench',      detail: '3×6–10 · elbows tucked',     reps: [6, 10], defaultWeight: 135, sets: 3 },
+  { id: 's3-bench',     altOf: 's3-incline', name: 'Flat Barbell Bench',      detail: '3×6–10 · elbows tucked',     reps: [6, 10], defaultWeight: 135, sets: 3 },
+  { id: 's2-standpress', altOf: 's2-ohpress', name: 'Standing DB Shoulder Press', detail: '3×6–12',                 reps: [6, 12], defaultWeight: 30, sets: 3, warn: '⚠ zero soreness first' },
+  { id: 's1-cablecurl', altOf: 's1-nordic',  name: 'Standing Cable Leg Curl', detail: '2×8–12 per leg · ankle strap', reps: [8, 12], defaultWeight: 13, stack: 'cable' },
+];
+
 export const RETIRED = [
   { id: 's1-pulldown', name: 'Single Arm Cable Pulldown', detail: 'moved to Workout B', reps: [8, 12], stack: 'cable', climb: true },
   { id: 's3-pulldown', name: 'Single Arm Cable Pulldown', detail: 'moved to Workout B', reps: [8, 12], stack: 'cable', climb: true },
@@ -64,6 +76,7 @@ export const RETIRED = [
 export const INCREMENTS = {
   'Incline DB Press': 5, 'Bent Over Rows': 5, 'Cable Lateral Raises': 2.5, 'Cable Crunches': 2.5,
   'Deadlift': 5, 'Bulgarian Split Squats': 5, 'DB Shoulder Press': 5,
+  'Flat Barbell Bench': 5, 'Standing DB Shoulder Press': 5,
 };
 export const DEFAULT_INCREMENT = 2.5;
 

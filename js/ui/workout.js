@@ -4,7 +4,7 @@
  * if the app is closed mid-workout.
  */
 import { PREHAB, SESSION_LABELS, SESSION_LETTERS, SESSION_FOCUS, SESSION_COLORS, DELOAD } from '../config/program.js';
-import { exerciseSlots, pickOneOthers, sessionExercises, findExercise, unitOf, programUnitOf, setUnitChoices, incrementOf, repRangeText, restOf } from '../core/exercises.js';
+import { exerciseSlots, pickOneOthers, sessionExercises, sessionLineup, choicesFor, primaryOf, findExercise, unitOf, programUnitOf, setUnitChoices, incrementOf, repRangeText, restOf } from '../core/exercises.js';
 import { todayISO, isISODate, formatShort, agoText } from '../core/dates.js';
 import { hasValue, parseWeight, parseReps, convertWeight, UNITS } from '../core/numbers.js';
 import { STATUS, MODE, buildSessionRecord, formatSets, nextSession, lastDoneOf } from '../core/records.js';
@@ -40,6 +40,10 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
   let saving = false;
 
   const stateOf = id => (scratch[id] ||= { done: [] });
+  /** Swaps picked for this workout: { mainLiftId: swapId } (kept on the main lift's scratch). */
+  const swaps = () => Object.fromEntries(Object.entries(scratch).filter(([, st]) => st?.swap).map(([id, st]) => [id, st.swap]));
+  /** Today's lifts: the program, with your swaps in place. */
+  const lineup = () => sessionLineup(active.sessionNum, swaps());
   /** Last normal session for this lift (no deload or maintain days) — what progression builds on. */
   const lastFor = (ex, date = active.date) => progressionBase(repo.sessions, ex, date);
   /** How this lift is trained today: its own choice on the card, else the session's mode. */
@@ -200,7 +204,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     ui.hint.hidden = !!n;
     if (!n) { ui.preview.innerHTML = ''; return; }
     const date = pickedDate();
-    const rows = sessionExercises(n).map(ex => `<div class="preview-ex"><span class="preview-ex-name">${esc(ex.name)}</span>
+    const rows = sessionExercises(n).map(ex => `<div class="preview-ex"><span class="preview-ex-name">${esc(ex.name)}${choicesFor(ex).length > 1 ? ` <span class="preview-swap">⇄ ${esc(choicesFor(ex).slice(1).map(c => c.name).join(' / '))}</span>` : ''}</span>
       <span class="preview-ex-detail">${esc(ex.detail)} · <b>${targetText(ex, suggestedTarget(ex, date, mode))}</b></span></div>`).join('');
     ui.preview.innerHTML = `<div class="card preview">
       <div class="preview-header" style="color:${SESSION_COLORS[n]}">${SESSION_LABELS[n]} — ${mode === MODE.NORMAL ? "today's targets" : `<span class="${mode}-tag">${mode}</span> targets`}</div>
@@ -248,7 +252,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     resetPicker();
   }
 
-  const loggedAnything = () => sessionExercises(active.sessionNum).some(ex => scratch[ex.id]?.done?.length || scratch[ex.id]?.skipped || scratch[ex.id]?.note);
+  const loggedAnything = () => lineup().some(ex => scratch[ex.id]?.done?.length || scratch[ex.id]?.skipped || scratch[ex.id]?.note);
 
   /** Pick up a workout that was in progress when the app closed. */
   function resumeDraft() {
@@ -282,14 +286,14 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     updateProgress();
   }
 
-  const anyDeload = () => sessionExercises(active.sessionNum).some(liftDeload);
+  const anyDeload = () => lineup().some(liftDeload);
 
   /** Switch deload style; deloaded lifts pick up the new targets (weights you set are kept). */
   function setDeloadStyle(style) {
     if (style === deloadStyle()) return;
     settings.update({ deloadStyle: style });
     if (!active) return renderPicker();
-    for (const ex of sessionExercises(active.sessionNum)) if (liftDeload(ex)) retarget(ex, MODE.DELOAD);
+    for (const ex of lineup()) if (liftDeload(ex)) retarget(ex, MODE.DELOAD);
     persist();
     renderHeader();
     renderExercises();
@@ -323,7 +327,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
 
   function renderExercises() {
     const nudge = briefingCard();
-    ui.exercises.innerHTML = nudge + sessionExercises(active.sessionNum).map(exerciseCard).join('');
+    ui.exercises.innerHTML = nudge + lineup().map(exerciseCard).join('');
     ui.exercises.querySelectorAll('.note-input').forEach(autoResize);
     updateProgress();
   }
@@ -369,7 +373,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
   function updateProgress() {
     const el = ui.header.querySelector('#session-progress');
     if (!el || !active) return;
-    const slots = exerciseSlots(sessionExercises(active.sessionNum));   // crunches-or-ab-wheel counts once
+    const slots = exerciseSlots(lineup());   // crunches-or-ab-wheel counts once
     const n = slots.filter(slot => slot.some(isFinishedNotSkipped) || slot.every(isFinished)).length;
     el.textContent = `${n} of ${slots.length} lifts done`;
     el.classList.toggle('all-done', n === slots.length);
@@ -380,7 +384,10 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     if (isCollapsed(ex)) return collapsedCard(ex);
     const others = pickOneOthers(ex), covered = coveredBy(ex);
     const pickTag = others.length ? `<span class="ex-tag tag-pick">${covered ? `optional — you did ${esc(covered.name)}` : `or ${esc(others.map(o => o.name).join(' / '))}`}</span>` : '';
-    const tags = [pickTag, deload && '<span class="deload-tag">deload</span>', maintain && '<span class="maintain-tag">maintain</span>', ex.tag && `<span class="ex-tag tag-circuit">${esc(ex.tag)}</span>`, ex.warn && `<span class="ex-tag tag-warn">${esc(ex.warn)}</span>`].filter(Boolean).join('');
+    const choices = choicesFor(ex);
+    const next = choices.length > 1 ? choices[(choices.findIndex(c => c.id === ex.id) + 1) % choices.length] : null;
+    const swapTag = next ? `<button type="button" class="ex-tag tag-swap" data-action="swap" aria-label="Do ${esc(next.name)} instead">⇄ ${esc(next.name)}</button>` : '';
+    const tags = [swapTag, pickTag, deload && '<span class="deload-tag">deload</span>', maintain && '<span class="maintain-tag">maintain</span>', ex.tag && `<span class="ex-tag tag-circuit">${esc(ex.tag)}</span>`, ex.warn && `<span class="ex-tag tag-warn">${esc(ex.warn)}</span>`].filter(Boolean).join('');
     return `
       <div class="card ex-card s${active.sessionNum}${st.skipped ? ' is-skipped' : ''}${deload ? ' is-deload' : ''}${maintain ? ' is-maintain' : ''}" id="card-${ex.id}" data-ex="${ex.id}">
         <div class="ex-header">
@@ -628,6 +635,26 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     refreshCard(exId);
   }
 
+  /**
+   * ⇄ on a card: do the next choice for this spot (main lift → its swap → back). Sets you've logged
+   * stay with the lift they were logged on, so swapping is blocked until they're removed.
+   */
+  function swapLift(exId) {
+    const ex = findExercise(exId), main = primaryOf(ex), choices = choicesFor(ex);
+    if (choices.length < 2) return;
+    if (stateOf(exId).done.length) {
+      flash(ui.status, `You've logged sets on ${ex.name} — remove them first to swap`, { error: true });
+      return;
+    }
+    const next = choices[(choices.findIndex(c => c.id === exId) + 1) % choices.length];
+    const st = stateOf(main.id);
+    if (next.id === main.id) delete st.swap; else st.swap = next.id;
+    if (exId !== main.id) delete scratch[exId];   // nothing logged on the swap you're leaving
+    renderExercises();
+    persist();
+    document.getElementById(`card-${next.id}`)?.scrollIntoView({ block: 'nearest' });
+  }
+
   function toggleSkip(exId) {
     const st = stateOf(exId);
     st.skipped = !st.skipped;
@@ -665,7 +692,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     settings.update({ units });
     setUnitChoices(units);
     const conv = w => convertWeight(w, from, unit, 0.5);   // logged numbers: fine rounding, so switching back restores them
-    for (const other of sessionExercises(active.sessionNum).filter(o => o.name === ex.name)) {
+    for (const other of lineup().filter(o => o.name === ex.name)) {
       const st = scratch[other.id];
       if (!st) continue;
       st.done = st.done.map(s => (hasValue(s.weight) ? { ...s, weight: conv(s.weight) } : s));
@@ -681,9 +708,9 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
   /** Switch the whole session's mode mid-workout. Logged sets stay; targets follow (weights you set are kept). */
   function setSessionMode(mode) {
     if (mode === active.mode) return;
-    const before = Object.fromEntries(sessionExercises(active.sessionNum).map(ex => [ex.id, liftMode(ex)]));
+    const before = Object.fromEntries(lineup().map(ex => [ex.id, liftMode(ex)]));
     active.mode = mode;
-    for (const ex of sessionExercises(active.sessionNum)) {
+    for (const ex of lineup()) {
       const st = scratch[ex.id];
       if (!st) continue;
       delete st.mode;
@@ -738,7 +765,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
   async function complete() {
     if (saving || !active) return;
     const btn = ui.completeBtn;
-    const anything = sessionExercises(active.sessionNum).some(ex => scratch[ex.id]?.done?.length || scratch[ex.id]?.skipped);
+    const anything = lineup().some(ex => scratch[ex.id]?.done?.length || scratch[ex.id]?.skipped);
     if (!anything && !btn.dataset.armed) {   // ask before saving a session with nothing logged
       btn.dataset.armed = '1';
       btn.textContent = 'Nothing logged yet — tap again to save anyway';
@@ -750,7 +777,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     btn.disabled = true;
     btn.textContent = 'Saving…';
     try {
-      const record = buildSessionRecord({ sessionNum: active.sessionNum, date: active.date, scratch, targetOf: ex => targetFor(ex), mode: active.mode });
+      const record = buildSessionRecord({ sessionNum: active.sessionNum, date: active.date, scratch, targetOf: ex => targetFor(ex), mode: active.mode, swaps: swaps() });
       await repo.commit(addSession(repo.sessions, record));
       endSession();
       flash(ui.status, 'Session saved ✓');
@@ -789,6 +816,7 @@ export function createWorkoutView({ root, repo, storage, settings, onSaved, onUn
     'remove-set': el => removeSet(exIdOf(el)),
     'cancel-set': el => openSet(exIdOf(el), stateOf(exIdOf(el)).done.length),
     'skip': el => toggleSkip(exIdOf(el)),
+    'swap': el => swapLift(exIdOf(el)),
     'expand': el => { stateOf(exIdOf(el)).expanded = true; refreshCard(exIdOf(el)); },
     'collapse': el => { const st = stateOf(exIdOf(el)); st.expanded = false; st.current = undefined; st.draft = undefined; refreshCard(exIdOf(el)); },
     'complete': complete,

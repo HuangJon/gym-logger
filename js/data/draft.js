@@ -7,7 +7,7 @@
  * It's a scratch copy, not part of the log: if it ever can't be read it's simply ignored.
  */
 import { isISODate } from '../core/dates.js';
-import { sessionNumbers } from '../core/exercises.js';
+import { sessionNumbers, findExercise } from '../core/exercises.js';
 import { MODE, isMode } from '../core/records.js';
 
 const KEY = 'draft';
@@ -54,6 +54,7 @@ function cleanScratch(scratch) {
     else if (typeof st.deload === 'boolean') s.mode = st.deload ? MODE.DELOAD : MODE.NORMAL;   // older drafts
     if (num(st.baseWeight) !== null) s.baseWeight = st.baseWeight;
     if (typeof st.note === 'string' && st.note) s.note = st.note;
+    if (typeof st.swap === 'string' && findExercise(st.swap)?.altOf === id) s.swap = st.swap;   // doing a swap in this lift's place
     const t = st.target;
     if (t && num(t.reps) !== null && num(t.sets) !== null) s.target = { weight: num(t.weight), reps: t.reps, sets: t.sets };
     out[id] = s;

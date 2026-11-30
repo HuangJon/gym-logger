@@ -1,18 +1,34 @@
 /** Lookups over the program definition. */
-import { SESSIONS, RETIRED, INCREMENTS, STACKS, DEFAULT_INCREMENT, DEFAULT_SETS, DEFAULT_REST_SECONDS, CIRCUIT_REST_SECONDS } from '../config/program.js';
+import { SESSIONS, ALTERNATES, RETIRED, INCREMENTS, STACKS, DEFAULT_INCREMENT, DEFAULT_SETS, DEFAULT_REST_SECONDS, CIRCUIT_REST_SECONDS } from '../config/program.js';
 import { UNITS, convertWeight } from './numbers.js';
 
 const sessionOf = id => Number(String(id).match(/^s(\d)/)?.[1]) || null;
 
 const CURRENT = Object.entries(SESSIONS).flatMap(([n, list]) => list.map(ex => ({ ...ex, session: Number(n) })));
+const ALT = ALTERNATES.map(ex => ({ ...ex, session: sessionOf(ex.id), alt: true }));
 const OLD = RETIRED.map(ex => ({ ...ex, session: sessionOf(ex.id), retired: true }));
-const BY_ID = new Map([...CURRENT, ...OLD].map(ex => [ex.id, ex]));
+const BY_ID = new Map([...CURRENT, ...ALT, ...OLD].map(ex => [ex.id, ex]));
 
 export const sessionNumbers = () => Object.keys(SESSIONS).map(Number);
 export const sessionExercises = n => CURRENT.filter(ex => ex.session === Number(n));
 export const findExercise = id => BY_ID.get(id) || null;
-/** Every exercise, current first, then retired. */
-export const allExercises = () => [...CURRENT, ...OLD];
+/** Every exercise: current, then swaps (alternatives), then retired. */
+export const allExercises = () => [...CURRENT, ...ALT, ...OLD];
+
+/** The swaps you can do instead of this lift (or, for a swap, the other choices incl. the main lift). */
+export const alternativesOf = ex => ALT.filter(a => a.altOf === ex?.id);
+/** The program lift a swap stands in for (the lift itself if it isn't a swap). */
+export const primaryOf = ex => (ex?.altOf ? findExercise(ex.altOf) : ex);
+/** The choices for this lift's spot in the workout: the main lift first, then its swaps. */
+export const choicesFor = ex => { const p = primaryOf(ex); return p ? [p, ...alternativesOf(p)] : []; };
+/**
+ * A workout's lifts as you're doing them today: the program, with any swap you picked in its place.
+ * swaps: { [mainLiftId]: swapId }
+ */
+export const sessionLineup = (n, swaps = {}) => sessionExercises(n).map(ex => {
+  const alt = swaps[ex.id] && findExercise(swaps[ex.id]);
+  return alt?.altOf === ex.id ? alt : ex;
+});
 
 /**
  * Your unit choice per lift (by name), from settings — so the numbers match the labels on the
@@ -77,7 +93,9 @@ export const pickOneOthers = ex => (ex?.pickOne ? sessionExercises(ex.session).f
  */
 export function exercisesForSession(record) {
   const loggedIds = Object.keys(record.entries || {});
-  const base = record.program === 'old' ? [] : sessionExercises(record.session);
+  // a swap you logged takes its main lift's place (unless the main lift was logged too)
+  const swapped = ex => alternativesOf(ex).find(a => loggedIds.includes(a.id) && !loggedIds.includes(ex.id)) || ex;
+  const base = record.program === 'old' ? [] : sessionExercises(record.session).map(swapped);
   const order = [...sessionExercises(record.session).map(ex => ex.id), ...OLD.map(ex => ex.id)];
   const extra = loggedIds
     .filter(id => !base.some(ex => ex.id === id))

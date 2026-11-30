@@ -14,7 +14,7 @@ export const RANGES = { '1m': 30, '3m': 91, '1y': 365, all: Infinity };
 export function liftSeries(sessions) {
   const byName = new Map();
   for (const ex of allExercises()) {
-    if (!byName.has(ex.name)) byName.set(ex.name, { name: ex.name, bw: !!ex.bw, reps: ex.reps, unit: unitOf(ex), retired: !!ex.retired, sessions: new Set(), points: [] });
+    if (!byName.has(ex.name)) byName.set(ex.name, { name: ex.name, bw: !!ex.bw, reps: ex.reps, unit: unitOf(ex), retired: !!ex.retired, alt: !!ex.alt, sessions: new Set(), points: [] });
     if (!ex.retired) byName.get(ex.name).sessions.add(ex.session);
   }
   for (const record of [...sessions].sort(byOldest)) {
@@ -26,7 +26,7 @@ export function liftSeries(sessions) {
       byName.get(ex.name).points.push(point);
     }
   }
-  return [...byName.values()].filter(s => !s.retired || s.points.length);
+  return [...byName.values()].filter(s => (!s.retired && !s.alt) || s.points.length);   // swaps show once you've done them
 }
 
 /** True if the series has weights to chart (otherwise it's a reps-only lift). */
