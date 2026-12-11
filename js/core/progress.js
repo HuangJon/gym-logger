@@ -130,7 +130,8 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
   const base = progressionTarget(ex, last);
   if (!base) return null;
   const [lo] = ex.reps;
-  const lastWeight = ex.bw ? null : (hasValue(last?.weight) ? last.weight : base.weight);
+  const work = last ? workingSets(ex, last, last.target?.sets || base.sets) : null;
+  const lastWeight = ex.bw ? null : (hasValue(work?.weight) ? work.weight : hasValue(last?.weight) ? last.weight : base.weight);
   const since = [lastActive, last?.date].filter(Boolean).sort().pop();
   const daysOff = since && date ? daysBetween(since, date) : 0;
   const easing = !!last && daysOff > STALE_AFTER_DAYS;
@@ -141,8 +142,7 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
     return easing && hasValue(easedWeight) && easedWeight < lastWeight ? { ...t, afterBreak: true } : t;
   }
   if (maintain && last && !easing) {
-    const lastSets = setsOfEntry(last, base.sets);
-    const reps = lastSets.length ? clamp(Math.min(...lastSets.map(x => x.reps)), ex.reps[0], ex.reps[1]) : lo;
+    const reps = hasValue(work?.lowest) ? clamp(work.lowest, ex.reps[0], ex.reps[1]) : lo;
     return { weight: ex.bw ? null : lastWeight, reps, sets: base.sets, reason: 'maintain' };
   }
   if (easing) {
@@ -164,6 +164,28 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
  *   went heavier than the target weight on every set → same, at the heavier weight (not a miss)
  * @returns {{ weight: number|null, reps: number, sets: number, reason: 'first'|'bump'|'more'|'moreSets'|'low'|'repeat'|'top'|'bodyweight' } | null}
  */
+/**
+ * The sets that count as your working sets last time: the heaviest weight you did at least `n`
+ * sets at (n = the planned number of sets, or fewer if you did fewer), and your best `n` sets at or
+ * above it. Extra sets don't drag the judgement around — an extra lighter or weaker set, a heavier
+ * single at the end, or a back-off set all leave the working sets alone.
+ * @returns {{ weight: number|null, lowest: number|null, count: number }}
+ */
+export function workingSets(ex, last, n) {
+  const all = setsOfEntry(last, n).filter(x => hasValue(x.reps));
+  if (!all.length) return { weight: ex.bw ? null : (hasValue(last?.weight) ? last.weight : null), lowest: null, count: 0 };
+  const k = Math.min(n, all.length);
+  const weighted = !ex.bw && all.some(x => hasValue(x.weight));
+  let pool = all, weight = null;
+  if (weighted) {
+    const weights = [...new Set(all.filter(x => hasValue(x.weight)).map(x => Number(x.weight)))].sort((a, b) => b - a);
+    weight = weights.find(w => all.filter(x => hasValue(x.weight) && x.weight >= w).length >= k) ?? weights[weights.length - 1];
+    pool = all.filter(x => hasValue(x.weight) && x.weight >= weight);
+  }
+  const best = pool.map(x => Number(x.reps)).sort((a, b) => b - a).slice(0, k);
+  return { weight, lowest: Math.min(...best), count: best.length };
+}
+
 export function progressionTarget(ex, last) {
   if (!ex?.reps) return null;
   const [lo, hi] = ex.reps, sets = setsOf(ex);
@@ -172,15 +194,18 @@ export function progressionTarget(ex, last) {
 
   // a weighted lift done at bodyweight last time → start at the program weight, bottom of the range
   if (!ex.bw && !hasValue(last.weight) && !hasValue(last.target?.weight)) return { weight: defaultWeight, reps: lo, sets, reason: 'bodyweight' };
-  const lastWeight = ex.bw ? null : (hasValue(last.weight) ? last.weight : defaultWeight);
-  const lastSets = setsOfEntry(last, sets);
-  const lowest = lastSets.length ? Math.min(...lastSets.map(x => x.reps)) : null;
-  // Went lighter than the target on purpose (e.g. finding your weight) → build on what you did, don't repeat the target.
-  const wentLighter = !ex.bw && hasValue(last.target?.weight) && lastSets.length > 0
-    && lastSets.every(x => hasValue(x.weight) && x.weight < last.target.weight);
-  // Went heavier than the target on every set → judge it at the weight you used, don't repeat the lighter target.
-  const wentHeavier = !ex.bw && hasValue(last.target?.weight) && lastSets.length > 0
-    && lastSets.every(x => hasValue(x.weight) && x.weight > last.target.weight);
+  // judge from the sets themselves (older saves could mark "partial" when a warm-up or extra set came first)
+  if (last.sets?.length && last.target) last = { ...last, status: meetsTarget(last.sets, last.target) ? STATUS.COMPLETE : STATUS.PARTIAL };
+  const work = workingSets(ex, last, last.target?.sets || sets);
+  const lastWeight = ex.bw ? null : (hasValue(work.weight) ? work.weight : hasValue(last.weight) ? last.weight : defaultWeight);
+  const lowest = work.lowest;
+  // Every set lighter than the target (e.g. finding your weight) → build on what you did, don't repeat the target.
+  // (Dropping the weight on just the last set or two is a miss: the target repeats.)
+  const done = setsOfEntry(last, sets);
+  const wentLighter = !ex.bw && hasValue(last.target?.weight) && done.length > 0
+    && done.every(x => hasValue(x.weight) && x.weight < last.target.weight);
+  // Working weight heavier than the target → judge it at the weight you used, don't repeat the lighter target.
+  const wentHeavier = !ex.bw && hasValue(last.target?.weight) && hasValue(work.weight) && work.weight > last.target.weight;
   if (last.status === STATUS.PARTIAL && !wentLighter && !wentHeavier) {
     if (last.target) return { weight: ex.bw ? null : (last.target.weight ?? lastWeight), reps: clamp(last.target.reps, lo, hi), sets, reason: 'repeat' };
     return { weight: lastWeight, reps: clamp(lowest ?? lo, lo, hi), sets, reason: 'repeat' };   // older logs without a target

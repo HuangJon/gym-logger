@@ -276,3 +276,33 @@ test('progression skips maintain and deload days; going heavier than the target 
   assert.equal(base.date, '2026-11-10');
   assert.deepEqual(computeTarget(inc, base, { date: '2026-11-17' }), { weight: 55, reps: 8, sets: 3, reason: 'more' });
 });
+
+test('carry-over: extra, warm-up and back-off sets never skew the next target', async () => {
+  const { summarizeSets, meetsTarget } = await import('../../js/core/records.js');
+  const inc = findExercise('s1-incline'), lr = findExercise('s2-legraiser');
+  const S = (w, ...reps) => reps.map(r => ({ weight: w, reps: r }));
+  const t = { weight: 55, reps: 8, sets: 3 };
+  const next = sets => {
+    const e = { date: '2026-12-01', unit: 'lbs', sets, ...summarizeSets(sets), target: t, status: meetsTarget(sets, t) ? 'complete' : 'partial' };
+    const n = computeTarget(inc, e, { date: '2026-12-03' });
+    return `${e.status} → ${n.weight}×${n.reps}`;
+  };
+  assert.equal(next(S(55, 8, 8, 8)), 'complete → 55×9');
+  assert.equal(next(S(55, 8, 8, 8, 6)), 'complete → 55×9', 'a weaker extra set');
+  assert.equal(next([...S(55, 8, 8, 8), ...S(60, 5)]), 'complete → 55×9', 'a heavier single at the end');
+  assert.equal(next([...S(60, 5), ...S(55, 8, 8, 8)]), 'complete → 55×9', 'a heavier single first');
+  assert.equal(next([...S(45, 10), ...S(55, 8, 8, 8)]), 'complete → 55×9', 'a warm-up logged first');
+  assert.equal(next([...S(55, 8, 8, 8), ...S(45, 12)]), 'complete → 55×9', 'a back-off set');
+  assert.equal(next(S(55, 10, 9, 9)), 'complete → 55×10', 'more reps than asked: build on them');
+  assert.equal(next(S(60, 6, 6, 6)), 'partial → 60×7', 'heavier on every set: judged at 60');
+  assert.equal(next(S(50, 9, 9, 9)), 'partial → 50×10', 'lighter on every set: build on 50');
+  assert.equal(next([...S(55, 8, 8), ...S(50, 8)]), 'partial → 55×8', 'dropped the weight on the last set: repeat');
+  assert.equal(next(S(55, 8, 7, 6)), 'partial → 55×8', 'short on reps: repeat');
+  assert.equal(next(S(55, 8, 8)), 'partial → 55×8', 'a set short: repeat');
+  assert.equal(next(S(55, 10, 10, 10)), 'complete → 60×6', 'top of the range: bump');
+  // bodyweight: a weaker extra set doesn't pull the reps down
+  const bt = { weight: null, reps: 9, sets: 2 };
+  const sets = [{ reps: 9 }, { reps: 9 }, { reps: 6 }];
+  const n = computeTarget(lr, { date: '2026-12-01', sets, reps: 6, target: bt, status: meetsTarget(sets, bt) ? 'complete' : 'partial' }, { date: '2026-12-03' });
+  assert.equal(n.reps, 10);
+});

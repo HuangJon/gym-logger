@@ -97,10 +97,12 @@ export function formatSets(sets, unit = '') {
 }
 
 /** Did these sets meet the target? (enough sets, each at least the target weight and reps) */
+/** Did this set reach the target's weight and reps? */
+const setHits = (s, target) => s.reps >= target.reps && (!hasValue(target.weight) || (hasValue(s.weight) && s.weight >= target.weight));
+/** Target hit = at least target.sets sets at the target weight and reps, in any order (a warm-up or extra set doesn't spoil it). */
 export function meetsTarget(sets, target) {
   if (!target) return true;
-  if ((sets || []).length < target.sets) return false;
-  return sets.slice(0, target.sets).every(s => s.reps >= target.reps && (!hasValue(target.weight) || (hasValue(s.weight) && s.weight >= target.weight)));
+  return (sets || []).filter(s => setHits(s, target)).length >= target.sets;
 }
 
 /**
@@ -110,7 +112,9 @@ export function meetsTarget(sets, target) {
 export function beyondTarget(sets, target) {
   if (!target || !sets?.length || !meetsTarget(sets, target)) return null;
   const extraSets = Math.max(0, sets.length - target.sets);
-  const extraReps = sets.slice(0, target.sets).reduce((n, s) => n + Math.max(0, (Number(s.reps) || 0) - target.reps), 0);
+  // reps above target over the target sets: your best target.sets sets that hit it
+  const hits = sets.filter(s => setHits(s, target)).map(s => Number(s.reps) || 0).sort((a, b) => b - a).slice(0, target.sets);
+  const extraReps = hits.reduce((n, r) => n + Math.max(0, r - target.reps), 0);
   return extraSets || extraReps ? { sets: extraSets, reps: extraReps } : null;
 }
 /** "+1 set · +3 reps" (empty if nothing beyond the target). */
