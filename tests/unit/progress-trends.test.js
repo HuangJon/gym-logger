@@ -300,6 +300,11 @@ test('carry-over: extra, warm-up and back-off sets never skew the next target', 
   assert.equal(next(S(55, 8, 7, 6)), 'partial → 55×8', 'short on reps: repeat');
   assert.equal(next(S(55, 8, 8)), 'partial → 55×8', 'a set short: repeat');
   assert.equal(next(S(55, 10, 10, 10)), 'complete → 60×6', 'top of the range: bump');
+  // moving up on your own: 2+ sets heavier than the target, in the rep range → stay there
+  assert.equal(next([...S(55, 8, 8, 8), ...S(60, 7, 7)]), 'complete → 60×7', 'two extra sets at 60');
+  assert.equal(next([...S(55, 8), ...S(60, 7, 7)]), 'partial → 60×7', 'moved up after set 1');
+  assert.equal(next([...S(55, 8, 8, 8), ...S(60, 7)]), 'complete → 55×9', 'one heavier set is just a test');
+  assert.equal(next([...S(55, 8), ...S(60, 5, 5)]), 'partial → 55×8', 'heavier but below the range: not ready');
   // bodyweight: a weaker extra set doesn't pull the reps down
   const bt = { weight: null, reps: 9, sets: 2 };
   const sets = [{ reps: 9 }, { reps: 9 }, { reps: 6 }];

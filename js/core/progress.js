@@ -130,7 +130,7 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
   const base = progressionTarget(ex, last);
   if (!base) return null;
   const [lo] = ex.reps;
-  const work = last ? workingSets(ex, last, last.target?.sets || base.sets) : null;
+  const work = last ? workingSets(ex, last, last.target?.sets || base.sets, { above: last.target?.weight }) : null;
   const lastWeight = ex.bw ? null : (hasValue(work?.weight) ? work.weight : hasValue(last?.weight) ? last.weight : base.weight);
   const since = [lastActive, last?.date].filter(Boolean).sort().pop();
   const daysOff = since && date ? daysBetween(since, date) : 0;
@@ -169,9 +169,13 @@ export function computeTarget(ex, last, { date, lastActive, deload = false, main
  * sets at (n = the planned number of sets, or fewer if you did fewer), and your best `n` sets at or
  * above it. Extra sets don't drag the judgement around — an extra lighter or weaker set, a heavier
  * single at the end, or a back-off set all leave the working sets alone.
- * @returns {{ weight: number|null, lowest: number|null, count: number }}
+ *
+ * Moving up on your own: if you did MOVE_UP_SETS or more sets at a weight heavier than both your
+ * working sets and the target (`above`), and reached the bottom of the rep range on them, that heavier weight is your new working weight (`movedUp`).
+ * One heavier set is a test; two in range means you can train there.
+ * @returns {{ weight: number|null, lowest: number|null, count: number, movedUp?: boolean }}
  */
-export function workingSets(ex, last, n) {
+export function workingSets(ex, last, n, { above = null } = {}) {
   const all = setsOfEntry(last, n).filter(x => hasValue(x.reps));
   if (!all.length) return { weight: ex.bw ? null : (hasValue(last?.weight) ? last.weight : null), lowest: null, count: 0 };
   const k = Math.min(n, all.length);
@@ -183,8 +187,19 @@ export function workingSets(ex, last, n) {
     pool = all.filter(x => hasValue(x.weight) && x.weight >= weight);
   }
   const best = pool.map(x => Number(x.reps)).sort((a, b) => b - a).slice(0, k);
+  if (weighted && ex.reps) {
+    const floor = Math.max(weight, hasValue(above) ? Number(above) : -Infinity);   // heavier than your sets AND the target
+    const inRange = all.filter(x => hasValue(x.weight) && x.weight > floor && x.reps >= ex.reps[0]);
+    const heavier = [...new Set(inRange.map(x => Number(x.weight)))].sort((a, b) => b - a)
+      .find(w => inRange.filter(x => x.weight >= w).length >= Math.min(MOVE_UP_SETS, k));
+    if (heavier !== undefined && k >= MOVE_UP_SETS) {
+      const up = inRange.filter(x => x.weight >= heavier).map(x => Number(x.reps)).sort((a, b) => b - a).slice(0, k);
+      return { weight: heavier, lowest: Math.min(...up), count: up.length, movedUp: true };
+    }
+  }
   return { weight, lowest: Math.min(...best), count: best.length };
 }
+export const MOVE_UP_SETS = 2;
 
 export function progressionTarget(ex, last) {
   if (!ex?.reps) return null;
@@ -196,9 +211,18 @@ export function progressionTarget(ex, last) {
   if (!ex.bw && !hasValue(last.weight) && !hasValue(last.target?.weight)) return { weight: defaultWeight, reps: lo, sets, reason: 'bodyweight' };
   // judge from the sets themselves (older saves could mark "partial" when a warm-up or extra set came first)
   if (last.sets?.length && last.target) last = { ...last, status: meetsTarget(last.sets, last.target) ? STATUS.COMPLETE : STATUS.PARTIAL };
-  const work = workingSets(ex, last, last.target?.sets || sets);
+  const work = workingSets(ex, last, last.target?.sets || sets, { above: last.target?.weight });
   const lastWeight = ex.bw ? null : (hasValue(work.weight) ? work.weight : hasValue(last.weight) ? last.weight : defaultWeight);
   const lowest = work.lowest;
+  // You moved up on your own (2+ sets at a heavier weight, in the rep range) → stay at that weight,
+  // same reps: the heavier weight is this session's progress.
+  if (work.movedUp) {
+    if (lowest >= hi) {
+      const up = stackOf(ex) ? nextPlate(ex, lastWeight, 1) : round2(lastWeight + incrementOf(ex));
+      if (up > lastWeight) return { weight: up, reps: lo, sets, reason: 'bump' };
+    }
+    return { weight: lastWeight, reps: clamp(lowest, lo, hi), sets, reason: 'movedUp' };
+  }
   // Every set lighter than the target (e.g. finding your weight) → build on what you did, don't repeat the target.
   // (Dropping the weight on just the last set or two is a miss: the target repeats.)
   const done = setsOfEntry(last, sets);
@@ -261,6 +285,7 @@ export function targetReason(ex, target, last, unit) {
     case 'bump':   return stackOf(ex) ? `↑ next plate — you hit ${ex.reps[1]} last time` : `↑ +${incrementOf(ex)} ${unit} — you hit ${ex.reps[1]} last time`;
     case 'more':   return 'same weight, one more rep';
     case 'moreSets': return `same weight and reps — ${target.sets} sets now (one more than last time)`;
+    case 'movedUp':  return `you moved up to ${target.weight} ${unit} last time — stay there, same reps`;
     case 'bodyweight': return 'last time was bodyweight — starting at the program weight';
     case 'low':    return 'below range last time — aim for the bottom of the range (or go lighter)';
     case 'repeat': return 'same target — not hit last time';
